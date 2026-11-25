@@ -1,4 +1,4 @@
-import { useEffect, useCallback, lazy, Suspense } from "react"
+import { useEffect, useState, useCallback, lazy, Suspense } from "react"
 import { createBrowserRouter, RouterProvider } from "react-router"
 import { useStore } from "./store/store"
 import { ToastProvider } from "./components/ui"
@@ -18,6 +18,8 @@ const Admin = _adminModules["./pages/Admin.jsx"]
   : null
 import NotFound from "./pages/NotFound"
 import WelcomeScreen from "./components/WelcomeScreen"
+import LoginScreen from "./components/LoginScreen"
+import EnrollmentScreen from "./components/EnrollmentScreen"
 
 // Card spotlight effect — optimized for desktop with fine pointer
 function useCardSpotlight() {
@@ -50,6 +52,46 @@ function useCardSpotlight() {
   }, [])
 }
 
+// Auth gate wrapper — restores session on mount, gates unauthenticated users
+export function AuthGate({ children }) {
+  const authStatus = useStore((s) => s.authStatus)
+  const restoreSession = useStore((s) => s.restoreSession)
+  const [showEnroll, setShowEnroll] = useState(false)
+
+  useEffect(() => {
+    restoreSession()
+  }, [restoreSession])
+
+  if (authStatus === "idle") {
+    return (
+      <div
+        role="status"
+        aria-label="Loading"
+        className="min-h-screen bg-neutral-950 flex items-center justify-center"
+      >
+        <div className="w-6 h-6 border-2 border-neutral-700 border-t-green-500 rounded-full animate-spin" />
+      </div>
+    )
+  }
+
+  if (authStatus !== "authenticated") {
+    return (
+      <div className="min-h-screen bg-neutral-950 flex items-center justify-center p-4">
+        {showEnroll ? (
+          <EnrollmentScreen
+            onEnrolled={() => setShowEnroll(false)}
+            onSwitchToLogin={() => setShowEnroll(false)}
+          />
+        ) : (
+          <LoginScreen onSwitchToEnroll={() => setShowEnroll(true)} />
+        )}
+      </div>
+    )
+  }
+
+  return children
+}
+
 // Profile guard wrapper — shows spinner while loading, welcome if no profile
 function ProfileGuard({ children }) {
   const { profile, profileLoading, fetchProfile } = useStore()
@@ -79,11 +121,13 @@ const router = createBrowserRouter(
     {
       path: "/",
       element: (
-        <ProfileGuard>
-          <ToastProvider>
-            <AppShell />
-          </ToastProvider>
-        </ProfileGuard>
+        <AuthGate>
+          <ProfileGuard>
+            <ToastProvider>
+              <AppShell />
+            </ToastProvider>
+          </ProfileGuard>
+        </AuthGate>
       ),
       children: [
         { index: true, element: <Dashboard /> },

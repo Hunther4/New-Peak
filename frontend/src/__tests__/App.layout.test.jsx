@@ -1,29 +1,37 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen } from '@testing-library/react'
 
+const mockStoreValue = {
+  summary: { skills: [] },
+  loading: false,
+  error: null,
+  clearError: vi.fn(),
+  fetchSkills: vi.fn(),
+  fetchSummary: vi.fn(),
+  fetchTimeline: vi.fn(),
+  fetchMentalReps: vi.fn(),
+  fetchChallenges: vi.fn(),
+  fetchBooksStatus: vi.fn(),
+  fetchAiStatus: vi.fn(),
+  profile: { name: 'Test', age: 25 },
+  profileLoading: false,
+  fetchProfile: vi.fn(),
+  authStatus: "authenticated",
+  authUser: { id: 1, email: "test@example.com" },
+  authLoading: false,
+  restoreSession: vi.fn(),
+  paesSubtopicsList: [],
+  paesFsrsStatus: { capped_review_queue: [] },
+  paesActiveSubject: "M1",
+  setPaesActiveSubject: vi.fn(),
+  fetchPaesSubtopics: vi.fn(),
+  fetchPaesFsrsStatus: vi.fn(),
+}
+
 vi.mock('../store/store', () => ({
-  useStore: vi.fn(() => ({
-    summary: { skills: [] },
-    loading: false,
-    error: null,
-    clearError: vi.fn(),
-    fetchSkills: vi.fn(),
-    fetchSummary: vi.fn(),
-    fetchTimeline: vi.fn(),
-    fetchMentalReps: vi.fn(),
-    fetchChallenges: vi.fn(),
-    fetchBooksStatus: vi.fn(),
-    fetchAiStatus: vi.fn(),
-    profile: { name: 'Test', age: 25 },
-    profileLoading: false,
-    fetchProfile: vi.fn(),
-    paesSubtopicsList: [],
-    paesFsrsStatus: { capped_review_queue: [] },
-    paesActiveSubject: "M1",
-    setPaesActiveSubject: vi.fn(),
-    fetchPaesSubtopics: vi.fn(),
-    fetchPaesFsrsStatus: vi.fn(),
-  })),
+  useStore: vi.fn((selector) =>
+    typeof selector === 'function' ? selector(mockStoreValue) : mockStoreValue
+  ),
 }))
 
 vi.mock('../api/client', () => ({
