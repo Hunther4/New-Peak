@@ -1,10 +1,49 @@
 const BASE_URL = import.meta.env.VITE_API_URL || "/api"
 
-// API key is held in memory only, not localStorage
-let API_KEY = import.meta.env.VITE_PEAK_API_KEY || null
+const AUTH_TOKEN_KEY = "peak_auth_token"
+let authToken = null
+let unauthorizedHandler = null
 
-export const setClientApiKey = (key) => {
-  API_KEY = key
+export const setAuthToken = (token) => {
+  authToken = token || null
+  try {
+    if (authToken) {
+      localStorage.setItem(AUTH_TOKEN_KEY, authToken)
+    } else {
+      localStorage.removeItem(AUTH_TOKEN_KEY)
+    }
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export const getAuthToken = () => {
+  if (authToken) return authToken
+  try {
+    const stored = localStorage.getItem(AUTH_TOKEN_KEY)
+    if (stored) {
+      authToken = stored
+      return stored
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return null
+}
+
+export const clearAuthToken = () => {
+  setAuthToken(null)
+}
+
+export const onUnauthorized = (handler) => {
+  unauthorizedHandler = typeof handler === "function" ? handler : null
+}
+
+function handleUnauthorized() {
+  clearAuthToken()
+  if (unauthorizedHandler) {
+    unauthorizedHandler()
+  }
 }
 
 const DEVICE_ID_RE = /^dev_[0-9a-f]{32}$/i
@@ -31,9 +70,10 @@ async function request(path, options = {}) {
   const url = `${BASE_URL}${path}`
   const deviceId = getActiveDeviceId()
   const { headers: customHeaders, ...restOptions } = options
+  const token = getAuthToken()
   const headers = {
     "Content-Type": "application/json",
-    ...(API_KEY ? { "X-API-Key": API_KEY } : {}),
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
     ...(deviceId ? { "X-Device-Id": deviceId } : {}),
     ...customHeaders,
   }
@@ -41,6 +81,10 @@ async function request(path, options = {}) {
     ...restOptions,
     headers,
   })
+
+  if (res.status === 401) {
+    handleUnauthorized()
+  }
 
   if (!res.ok) {
     const error = await res.json().catch(() => ({ detail: res.statusText }))
@@ -52,6 +96,27 @@ async function request(path, options = {}) {
 
 export const api = {
   request,
+  onUnauthorized,
+
+  auth: {
+    enroll: (payload) =>
+      request("/auth/enroll", {
+        method: "POST",
+        body: JSON.stringify(payload),
+      }),
+    challenge: (email, deviceId) =>
+      request("/auth/challenge", {
+        method: "POST",
+        body: JSON.stringify({ email, device_id: deviceId }),
+      }),
+    verify: (challengeId, signatureB64) =>
+      request("/auth/verify", {
+        method: "POST",
+        body: JSON.stringify({ challenge_id: challengeId, signature_b64: signatureB64 }),
+      }),
+    me: () => request("/auth/me"),
+    logout: () => request("/auth/logout", { method: "POST" }),
+  },
 
   skills: {
     getAll: () => request("/skills/"),
@@ -192,8 +257,9 @@ export const api = {
       const formData = new FormData()
       formData.append("file", file)
       const deviceId = getActiveDeviceId()
+      const token = getAuthToken()
       const headers = {
-        ...(API_KEY ? { "X-API-Key": API_KEY } : {}),
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
         ...(deviceId ? { "X-Device-Id": deviceId } : {}),
       }
       const res = await fetch(url, {
@@ -201,6 +267,9 @@ export const api = {
         headers,
         body: formData,
       })
+      if (res.status === 401) {
+        handleUnauthorized()
+      }
       if (!res.ok) {
         const error = await res.json().catch(() => ({ detail: res.statusText }))
         throw new Error(error.detail || `Error ${res.status}`)

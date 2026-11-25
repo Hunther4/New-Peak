@@ -1,16 +1,18 @@
-import { describe, it, expect, vi, beforeEach } from "vitest"
-import { api, getActiveDeviceId, setClientApiKey } from "../client"
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest"
+import { api, getActiveDeviceId, setAuthToken, getAuthToken, clearAuthToken } from "../client"
 
 // Save original fetch so we can restore between tests
 const originalFetch = globalThis.fetch
 
 beforeEach(() => {
   globalThis.fetch = vi.fn()
+  localStorage.clear()
+  clearAuthToken()
 })
 
 afterEach(() => {
   vi.restoreAllMocks()
-  setClientApiKey(null)
+  clearAuthToken()
 })
 
 describe("api client - request flow", () => {
@@ -104,8 +106,8 @@ describe("api client - request flow", () => {
     await expect(api.skills.getAll()).rejects.toThrow("Network failure")
   })
 
-  it("sets X-API-Key header when API key is configured", async () => {
-    setClientApiKey("test-key-123")
+  it("sets Authorization Bearer header when auth token is configured and never sends X-API-Key", async () => {
+    setAuthToken("bearer-token-123")
 
     globalThis.fetch.mockResolvedValue({
       ok: true,
@@ -115,10 +117,11 @@ describe("api client - request flow", () => {
     await api.skills.getAll()
 
     const [, opts] = globalThis.fetch.mock.calls[0]
-    expect(opts.headers["X-API-Key"]).toBe("test-key-123")
+    expect(opts.headers["Authorization"]).toBe("Bearer bearer-token-123")
+    expect(opts.headers["X-API-Key"]).toBeUndefined()
   })
 
-  it("does NOT include X-API-Key header when no API key is set", async () => {
+  it("does NOT include Authorization or X-API-Key header when no auth token is set", async () => {
     globalThis.fetch.mockResolvedValue({
       ok: true,
       json: () => Promise.resolve({}),
@@ -127,7 +130,31 @@ describe("api client - request flow", () => {
     await api.skills.getAll()
 
     const [, opts] = globalThis.fetch.mock.calls[0]
+    expect(opts.headers["Authorization"]).toBeUndefined()
     expect(opts.headers["X-API-Key"]).toBeUndefined()
+  })
+
+  it("clears auth token on 401 response so subsequent requests send no Authorization header", async () => {
+    setAuthToken("expired-token")
+
+    globalThis.fetch
+      .mockResolvedValueOnce({
+        ok: false,
+        status: 401,
+        statusText: "Unauthorized",
+        json: () => Promise.resolve({ detail: "Unauthorized" }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: () => Promise.resolve({}),
+      })
+
+    await expect(api.skills.getAll()).rejects.toThrow("Unauthorized")
+    expect(getAuthToken()).toBeNull()
+
+    await api.skills.getAll()
+    const [, opts] = globalThis.fetch.mock.calls[1]
+    expect(opts.headers["Authorization"]).toBeUndefined()
   })
 
   it("handles query string parameters correctly", async () => {
@@ -183,8 +210,8 @@ describe("api client - request flow", () => {
     expect(opts.headers["Content-Type"]).toBeUndefined()
   })
 
-  it("sets X-API-Key on avatar upload when configured", async () => {
-    setClientApiKey("key-for-upload")
+  it("sets Authorization Bearer on avatar upload when configured and never sends X-API-Key", async () => {
+    setAuthToken("token-for-upload")
 
     globalThis.fetch.mockResolvedValue({
       ok: true,
@@ -195,11 +222,20 @@ describe("api client - request flow", () => {
     await api.profile.uploadAvatar(file)
 
     const [, opts] = globalThis.fetch.mock.calls[0]
-    expect(opts.headers["X-API-Key"]).toBe("key-for-upload")
+    expect(opts.headers["Authorization"]).toBe("Bearer token-for-upload")
+    expect(opts.headers["X-API-Key"]).toBeUndefined()
   })
 })
 
 describe("api client - endpoint groups exist", () => {
+  it("auth has required methods", () => {
+    expect(api.auth.enroll).toBeInstanceOf(Function)
+    expect(api.auth.challenge).toBeInstanceOf(Function)
+    expect(api.auth.verify).toBeInstanceOf(Function)
+    expect(api.auth.me).toBeInstanceOf(Function)
+    expect(api.auth.logout).toBeInstanceOf(Function)
+  })
+
   it("skills has required methods", () => {
     expect(api.skills.getAll).toBeInstanceOf(Function)
     expect(api.skills.getById).toBeInstanceOf(Function)

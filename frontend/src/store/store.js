@@ -12,6 +12,7 @@ import { createMathGameSlice } from "./slices/mathGame"
 import { createIQGameSlice } from "./slices/iqGame"
 import { createPaesSlice } from "./slices/paes"
 import { createCoachSlice } from "./slices/coach"
+import { createAuthSlice } from "./slices/auth"
 
 export const useStore = create((set, get) => ({
   // Compose all slices — each returns flat state keys + actions
@@ -25,6 +26,7 @@ export const useStore = create((set, get) => ({
   ...createIQGameSlice(set, get),
   ...createPaesSlice(set, get),
   ...createCoachSlice(set, get),
+  ...createAuthSlice(set, get),
 
   // Dual N-Back consolidation helper (delegates to cognitive API)
   consolidateDualNBack: async (cognitiveSessionId) => {
@@ -88,6 +90,12 @@ export const useStore = create((set, get) => ({
       coachMessages: [],
       coachLoading: false,
       coachError: null,
+      // Auth
+      authStatus: "idle",
+      authUser: null,
+      authDeviceId: null,
+      authError: null,
+      authLoading: false,
     })
   },
 }))
