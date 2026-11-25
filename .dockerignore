@@ -16,6 +16,8 @@ frontend/.env*
 
 # Databases and local storage
 *.db
+*.db-shm
+*.db-wal
 !backend/peak.db
 *.sqlite
 /data
@@ -23,12 +25,22 @@ uploads/
 
 # Virtual environments and caches
 backend/venv
+backend/.venv
+backend/.venv312
 backend/uv-venv
 backend/__pycache__
 backend/.pytest_cache
 backend/.ruff_cache
+backend/graphify-out
 frontend/node_modules
 frontend/coverage
+
+# Tooling and agent state
+.agents
+.opencode
+graphify-out
+engram-export.json
+skills
 
 # Scripts and binaries
 *.apk
