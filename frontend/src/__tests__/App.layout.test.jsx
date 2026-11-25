@@ -118,7 +118,7 @@ describe('App dashboard layout', () => {
     render(<App />)
 
     expect(screen.getByText('Tu Rutina Semanal')).toBeInTheDocument()
-    expect(screen.getByText('Tu próximo paso')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Iniciar ensayo/i })).toBeInTheDocument()
   })
 
   it('does not render the old Skills / SessionForm sections', () => {

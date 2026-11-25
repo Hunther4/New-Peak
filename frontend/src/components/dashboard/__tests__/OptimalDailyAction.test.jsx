@@ -55,8 +55,8 @@ describe("OptimalDailyAction", () => {
       list: [{ slug: "t1", subject_code: "M1", attempts: 2, mastery: 0.3 }],
       subject: "M1",
     })
-    expect(screen.getByText(/Zona de desarrollo próximo: refuerza temas de M1/)).toBeInTheDocument()
-    expect(screen.getByText("ZDP Óptima")).toBeInTheDocument()
+    expect(screen.getByText(/Temas pendientes de refuerzo en M1/)).toBeInTheDocument()
+    expect(screen.getByText("Refuerzo")).toBeInTheDocument()
   })
 
   it("la ZDP no sugiere electivas sin tocar (se acota a la materia activa)", () => {
@@ -65,7 +65,7 @@ describe("OptimalDailyAction", () => {
       subject: "M1",
     })
     // Sin intentos en M1, no sugiere ZDP
-    expect(screen.queryByText(/Zona de desarrollo próximo/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/Temas pendientes de refuerzo/)).not.toBeInTheDocument()
   })
 
   it("sin FSRS ni ZDP, prioriza el ensayo de la materia activa directamente a /paes", () => {

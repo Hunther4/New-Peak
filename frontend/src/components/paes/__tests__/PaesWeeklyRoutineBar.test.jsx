@@ -28,9 +28,15 @@ const DEFAULT_ROUTINE = {
   sunday: "REST",
 }
 
+async function renderExpanded(props = {}) {
+  render(<PaesWeeklyRoutineBar onStartSession={vi.fn()} todayKey={FIXED_TODAY} {...props} />)
+  await waitFor(() => expect(api.paes.getRoutine).toHaveBeenCalled())
+  fireEvent.click(screen.getByRole("button", { name: /Desplegar/i }))
+}
+
 describe("PaesWeeklyRoutineBar - saving the weekly routine", () => {
   beforeEach(() => {
-    vi.resetAllMocks()
+    vi.clearAllMocks()
     window.localStorage.clear()
     api.paes.getRoutine.mockResolvedValue({ routine: { ...DEFAULT_ROUTINE } })
   })
@@ -42,8 +48,7 @@ describe("PaesWeeklyRoutineBar - saving the weekly routine", () => {
   it("edita directo al desplegar: tocar un día y elegir su materia guarda sin modal ni botón de configurar", async () => {
     const acknowledged = { ...DEFAULT_ROUTINE, tuesday: "CIENCIAS" }
     api.paes.updateRoutine.mockResolvedValue({ routine: acknowledged })
-    render(<PaesWeeklyRoutineBar onStartSession={vi.fn()} todayKey={FIXED_TODAY} />)
-    await waitFor(() => expect(api.paes.getRoutine).toHaveBeenCalled())
+    await renderExpanded()
 
     // No hay modal ni botón de configurar en la versión minimalista
     expect(screen.queryByText("Personalizar Rutina Semanal")).not.toBeInTheDocument()
@@ -64,8 +69,7 @@ describe("PaesWeeklyRoutineBar - saving the weekly routine", () => {
 
   it("muestra error visible y nunca presenta la rutina como guardada cuando el servidor rechaza", async () => {
     api.paes.updateRoutine.mockRejectedValue(new Error("Network unreachable"))
-    render(<PaesWeeklyRoutineBar onStartSession={vi.fn()} todayKey={FIXED_TODAY} />)
-    await waitFor(() => expect(api.paes.getRoutine).toHaveBeenCalled())
+    await renderExpanded()
 
     fireEvent.click(screen.getByText("Mar"))
     fireEvent.click(screen.getByTestId("subject-chip-CIENCIAS"))
@@ -80,8 +84,7 @@ describe("PaesWeeklyRoutineBar - saving the weekly routine", () => {
     api.paes.updateRoutine
       .mockRejectedValueOnce(new Error("Network unreachable"))
       .mockResolvedValueOnce({ routine: acknowledged })
-    render(<PaesWeeklyRoutineBar onStartSession={vi.fn()} todayKey={FIXED_TODAY} />)
-    await waitFor(() => expect(api.paes.getRoutine).toHaveBeenCalled())
+    await renderExpanded()
 
     fireEvent.click(screen.getByText("Mar"))
     fireEvent.click(screen.getByTestId("subject-chip-CIENCIAS"))
@@ -99,8 +102,7 @@ describe("PaesWeeklyRoutineBar - saving the weekly routine", () => {
     const setItem = vi.spyOn(Storage.prototype, "setItem")
     const acknowledged = { ...DEFAULT_ROUTINE, tuesday: "CIENCIAS" }
     api.paes.updateRoutine.mockResolvedValue({ routine: acknowledged })
-    render(<PaesWeeklyRoutineBar onStartSession={vi.fn()} todayKey={FIXED_TODAY} />)
-    await waitFor(() => expect(api.paes.getRoutine).toHaveBeenCalled())
+    await renderExpanded()
 
     fireEvent.click(screen.getByText("Mar"))
     fireEvent.click(screen.getByTestId("subject-chip-CIENCIAS"))
@@ -117,14 +119,15 @@ describe("PaesWeeklyRoutineBar - saving the weekly routine", () => {
       CACHE_KEY,
       JSON.stringify({ ...DEFAULT_ROUTINE, monday: "HISTORIA" })
     )
-    render(<PaesWeeklyRoutineBar onStartSession={vi.fn()} todayKey={FIXED_TODAY} />)
+    await renderExpanded()
 
-    await waitFor(() => expect(screen.getByText("HISTORIA")).toBeInTheDocument())
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: /Lun/i })).toHaveTextContent("HISTORIA")
+    )
   })
 
   it("muestra 7 tarjetas legibles con el día de hoy destacado", async () => {
-    render(<PaesWeeklyRoutineBar onStartSession={vi.fn()} todayKey={FIXED_TODAY} />)
-    await waitFor(() => expect(api.paes.getRoutine).toHaveBeenCalled())
+    await renderExpanded()
 
     expect(screen.getByText("Lun")).toBeInTheDocument()
     expect(screen.getByText("Mar")).toBeInTheDocument()
@@ -140,8 +143,7 @@ describe("PaesWeeklyRoutineBar - saving the weekly routine", () => {
   })
 
   it("muestra el editor directo con las materias del día seleccionado", async () => {
-    render(<PaesWeeklyRoutineBar onStartSession={vi.fn()} todayKey={FIXED_TODAY} />)
-    await waitFor(() => expect(api.paes.getRoutine).toHaveBeenCalled())
+    await renderExpanded()
 
     expect(screen.getByTestId("subject-chip-M1")).toBeInTheDocument()
     expect(screen.getByTestId("subject-chip-LECTURA")).toBeInTheDocument()
@@ -155,14 +157,15 @@ describe("PaesWeeklyRoutineBar - saving the weekly routine", () => {
     render(<PaesWeeklyRoutineBar onStartSession={vi.fn()} todayKey={FIXED_TODAY} />)
     await waitFor(() => expect(api.paes.getRoutine).toHaveBeenCalled())
 
+    // Empieza retraída por defecto
+    expect(screen.getByText("(Retraída)")).toBeInTheDocument()
+    fireEvent.click(screen.getByRole("button", { name: /Desplegar/i }))
+    expect(screen.queryByText("(Retraída)")).not.toBeInTheDocument()
     expect(screen.getByText("Lun")).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole("button", { name: /Retraer/i }))
     expect(screen.getByText("(Retraída)")).toBeInTheDocument()
     expect(screen.getByRole("button", { name: /Desplegar/i })).toBeInTheDocument()
-
-    fireEvent.click(screen.getByRole("button", { name: /Desplegar/i }))
-    expect(screen.queryByText("(Retraída)")).not.toBeInTheDocument()
   })
 
   it("se puede ocultar y restaurar", async () => {

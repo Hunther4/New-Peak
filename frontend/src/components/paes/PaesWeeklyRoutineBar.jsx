@@ -20,12 +20,12 @@ export const DAYS = [
 ]
 
 export const SUBJECT_OPTIONS = [
-  { code: "M1", label: "M1 Matemática", color: "from-blue-600 to-indigo-600", badge: "bg-blue-500/20 text-blue-300 border-blue-500/30" },
-  { code: "LECTURA", label: "Lectura", color: "from-emerald-600 to-teal-600", badge: "bg-emerald-500/20 text-emerald-300 border-emerald-500/30" },
-  { code: "CIENCIAS", label: "Ciencias", color: "from-purple-600 to-violet-600", badge: "bg-purple-500/20 text-purple-300 border-purple-500/30" },
-  { code: "M2", label: "M2 Matemática", color: "from-amber-600 to-orange-600", badge: "bg-amber-500/20 text-amber-300 border-amber-500/30" },
-  { code: "HISTORIA", label: "Historia", color: "from-rose-600 to-pink-600", badge: "bg-rose-500/20 text-rose-300 border-rose-500/30" },
-  { code: "REST", label: "Descanso", color: "from-slate-700 to-slate-800", badge: "bg-slate-500/20 text-slate-400 border-slate-500/30" },
+  { code: "M1", label: "M1 Matemática", color: "bg-blue-600", badge: "bg-blue-500/20 text-blue-300 border-blue-500/30" },
+  { code: "LECTURA", label: "Lectura", color: "bg-emerald-600", badge: "bg-emerald-500/20 text-emerald-300 border-emerald-500/30" },
+  { code: "CIENCIAS", label: "Ciencias", color: "bg-purple-600", badge: "bg-purple-500/20 text-purple-300 border-purple-500/30" },
+  { code: "M2", label: "M2 Matemática", color: "bg-amber-600", badge: "bg-amber-500/20 text-amber-300 border-amber-500/30" },
+  { code: "HISTORIA", label: "Historia", color: "bg-rose-600", badge: "bg-rose-500/20 text-rose-300 border-rose-500/30" },
+  { code: "REST", label: "Descanso", color: "bg-slate-700", badge: "bg-slate-500/20 text-slate-400 border-slate-500/30" },
 ]
 
 export const ROUTINE_CACHE_KEY_BASE = "peak_paes_weekly_routine"
@@ -71,7 +71,8 @@ export function readCachedRoutine() {
 
 export function getTodayRoutineSubject() {
   try {
-    const routine = readCachedRoutine() || DEFAULT_ROUTINE
+    const routine = readCachedRoutine()
+    if (!routine) return null
     const todayDayIndex = new Date().getDay()
     const todayKey = DAYS[todayDayIndex === 0 ? 6 : todayDayIndex - 1]?.key || "monday"
     return routine?.[todayKey] || null
@@ -112,9 +113,12 @@ export function PaesWeeklyRoutineBar({ onStartSession, isStarting = false, onDis
 
   const [isCollapsed, setIsCollapsed] = useState(() => {
     try {
-      return localStorage.getItem(COLLAPSED_CACHE_KEY) === "true"
+      const cached = localStorage.getItem(COLLAPSED_CACHE_KEY)
+      // Si el usuario no ha guardado preferencia explícita, empieza comprimida por defecto
+      if (cached === null) return true
+      return cached === "true"
     } catch {
-      return false
+      return true
     }
   })
   const [isDismissed, setIsDismissed] = useState(() => {
@@ -239,8 +243,6 @@ export function PaesWeeklyRoutineBar({ onStartSession, isStarting = false, onDis
   if (isCollapsed) {
     return (
       <div className="bg-slate-900/90 border border-slate-800 rounded-2xl px-5 py-3 mb-6 shadow-xl backdrop-blur-sm relative overflow-hidden flex flex-col sm:flex-row items-center justify-between gap-3 animate-fade-in">
-        <div className="absolute -top-24 -right-24 w-72 h-72 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none" />
-
         <div className="flex items-center gap-3">
           <div className="p-2 bg-indigo-500/10 border border-indigo-500/20 rounded-lg text-indigo-400">
             <CalendarIcon className="w-4 h-4" />
@@ -264,7 +266,7 @@ export function PaesWeeklyRoutineBar({ onStartSession, isStarting = false, onDis
             type="button"
             disabled={isStarting}
             onClick={() => onStartSession(todaySubjectCode === "REST" ? "M1" : todaySubjectCode, 15)}
-            className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-white font-semibold text-xs shadow-md transition-all duration-200 hover:brightness-110 active:scale-95 disabled:opacity-50 bg-gradient-to-r ${todayOption.color}`}
+            className={`flex items-center justify-center gap-1.5 min-h-[44px] px-4 py-2 rounded-lg text-white font-semibold text-xs shadow-sm transition-colors duration-200 hover:opacity-90 disabled:opacity-50 cursor-pointer ${todayOption.color}`}
           >
             <PlayIcon className="w-3.5 h-3.5 fill-white" />
             <span>{isStarting ? "Cargando..." : `Iniciar (${todayOption.code === "REST" ? "M1" : todayOption.code})`}</span>
@@ -273,7 +275,7 @@ export function PaesWeeklyRoutineBar({ onStartSession, isStarting = false, onDis
           <button
             type="button"
             onClick={handleToggleCollapse}
-            className="text-xs px-2.5 py-1.5 rounded-lg border border-slate-800 bg-slate-950/60 hover:bg-slate-800 hover:border-slate-700 text-slate-400 hover:text-slate-200 transition-all cursor-pointer flex items-center gap-1"
+            className="min-h-[44px] min-w-[44px] text-xs px-3 py-2 rounded-lg border border-slate-800 bg-slate-950/60 hover:bg-slate-800 hover:border-slate-700 text-slate-400 hover:text-slate-200 transition-colors cursor-pointer flex items-center justify-center gap-1"
             title="Desplegar rutina semanal"
             aria-label="Desplegar rutina semanal"
           >
@@ -284,7 +286,7 @@ export function PaesWeeklyRoutineBar({ onStartSession, isStarting = false, onDis
           <button
             type="button"
             onClick={handleDismiss}
-            className="text-xs p-1.5 sm:px-2 sm:py-1.5 rounded-lg border border-slate-800 bg-slate-950/60 hover:bg-rose-500/10 hover:border-rose-500/30 text-slate-400 hover:text-rose-300 transition-all cursor-pointer flex items-center gap-1"
+            className="min-h-[44px] min-w-[44px] text-xs px-3 py-2 rounded-lg border border-slate-800 bg-slate-950/60 hover:bg-rose-500/10 hover:border-rose-500/30 text-slate-400 hover:text-rose-300 transition-colors cursor-pointer flex items-center justify-center gap-1"
             title="Eliminar de la pantalla"
             aria-label="Eliminar rutina de la pantalla"
           >
@@ -297,8 +299,7 @@ export function PaesWeeklyRoutineBar({ onStartSession, isStarting = false, onDis
   }
 
   return (
-    <div className="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 mb-8 shadow-xl backdrop-blur-sm relative overflow-hidden animate-fade-in">
-      <div className="absolute -top-24 -right-24 w-72 h-72 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none" />
+    <div className="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 mb-6 shadow-xl backdrop-blur-sm relative overflow-hidden animate-fade-in">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
         <div className="flex items-center gap-2.5">
           <div className="p-2 bg-indigo-500/10 border border-indigo-500/20 rounded-lg text-indigo-400">
@@ -313,7 +314,7 @@ export function PaesWeeklyRoutineBar({ onStartSession, isStarting = false, onDis
           <button
             type="button"
             onClick={handleToggleCollapse}
-            className="text-xs px-2.5 py-1.5 rounded-lg border border-slate-800 bg-slate-950/60 hover:bg-slate-800 hover:border-slate-700 text-slate-400 hover:text-slate-200 transition-all cursor-pointer flex items-center gap-1 shadow-sm"
+            className="min-h-[44px] min-w-[44px] text-xs px-3 py-2 rounded-lg border border-slate-800 bg-slate-950/60 hover:bg-slate-800 hover:border-slate-700 text-slate-400 hover:text-slate-200 transition-colors cursor-pointer flex items-center justify-center gap-1 shadow-sm"
             title="Retraer rutina semanal"
             aria-label="Retraer rutina semanal"
           >
@@ -323,7 +324,7 @@ export function PaesWeeklyRoutineBar({ onStartSession, isStarting = false, onDis
           <button
             type="button"
             onClick={handleDismiss}
-            className="text-xs p-1.5 sm:px-2.5 sm:py-1.5 rounded-lg border border-slate-800 bg-slate-950/60 hover:bg-rose-500/10 hover:border-rose-500/30 text-slate-400 hover:text-rose-300 transition-all cursor-pointer flex items-center gap-1 shadow-sm"
+            className="min-h-[44px] min-w-[44px] text-xs px-3 py-2 rounded-lg border border-slate-800 bg-slate-950/60 hover:bg-rose-500/10 hover:border-rose-500/30 text-slate-400 hover:text-rose-300 transition-colors cursor-pointer flex items-center justify-center gap-1 shadow-sm"
             title="Eliminar de la pantalla"
             aria-label="Eliminar rutina de la pantalla"
           >
@@ -345,7 +346,7 @@ export function PaesWeeklyRoutineBar({ onStartSession, isStarting = false, onDis
               type="button"
               onClick={() => setSelectedDay(day.key)}
               aria-pressed={isSelected}
-              className={`w-full flex flex-col items-center justify-between gap-1.5 p-3 rounded-xl border transition-all min-h-[96px] md:min-h-[84px] cursor-pointer ${
+              className={`w-full flex flex-col items-center justify-between gap-1.5 p-2.5 rounded-xl border transition-colors min-h-[72px] cursor-pointer ${
                 isSelected
                   ? "bg-slate-800/90 border-indigo-500 shadow-md shadow-indigo-500/10 ring-1 ring-indigo-500/40"
                   : "bg-slate-950/60 border-slate-800 hover:border-slate-700 hover:bg-slate-800/40"
@@ -355,7 +356,7 @@ export function PaesWeeklyRoutineBar({ onStartSession, isStarting = false, onDis
                 <span className={`text-xs font-semibold ${isSelected ? "text-indigo-300 font-bold" : "text-slate-400"}`}>{day.short}</span>
                 {isToday && <span className="text-[9px] uppercase tracking-wider font-extrabold px-1 rounded bg-indigo-500 text-white leading-none py-0.5">Hoy</span>}
               </div>
-              <span className={`w-full text-center px-2 py-1 rounded-md text-xs font-semibold border ${subjConfig.badge} truncate`}>
+              <span className={`w-full text-center px-2 py-0.5 rounded-md text-xs font-semibold border ${subjConfig.badge} truncate`}>
                 {subjConfig.code === "REST" ? "Libre" : subjConfig.code}
               </span>
               <span className="text-[10px] text-slate-500 truncate w-full text-center">{subjConfig.label}</span>
@@ -384,9 +385,9 @@ export function PaesWeeklyRoutineBar({ onStartSession, isStarting = false, onDis
                 data-testid={`subject-chip-${opt.code}`}
                 onClick={() => handleSelectSubject(opt.code)}
                 disabled={saveStatus === "saving"}
-                className={`px-2.5 py-1 rounded-lg text-xs font-medium border transition-all disabled:opacity-50 cursor-pointer ${
+                className={`min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-medium border inline-flex items-center justify-center transition-colors disabled:opacity-50 cursor-pointer ${
                   isSelected
-                    ? `${opt.badge} ring-1 ring-indigo-400/50 font-bold scale-[1.02]`
+                    ? `${opt.badge} ring-1 ring-indigo-400/50 font-bold`
                     : "border-slate-800 text-slate-400 hover:text-slate-200 hover:border-slate-700"
                 }`}
               >

@@ -65,12 +65,12 @@ export default function OptimalDailyAction() {
         if ((lowestMastery.mastery || 0) < 0.8) {
           return {
             type: "paes",
-            title: `Zona de desarrollo próximo: refuerza temas de ${paesActiveSubject || "M1"}`,
+            title: `Temas pendientes de refuerzo en ${paesActiveSubject || "M1"}`,
             subtitle: "",
             reason: "",
             actionText: "Revisar temario",
             route: "/paes?tab=curriculum",
-            badge: "ZDP Óptima",
+            badge: "Refuerzo",
             badgeColor: "bg-emerald-500/15 border-emerald-500/30 text-emerald-400",
             icon: "",
           }
@@ -123,32 +123,25 @@ export default function OptimalDailyAction() {
   }
 
   return (
-    <div className="relative overflow-hidden rounded-3xl border border-sky-500/20 bg-neutral-900/60 p-6 lg:p-8 shadow-2xl mb-8 group">
-      {/* Decorative ambient glow */}
-      <div className="absolute top-0 right-0 -mr-16 -mt-16 w-64 h-64 bg-sky-500/10 rounded-full blur-3xl pointer-events-none group-hover:bg-sky-500/15 transition-all" />
-
-      <div className="relative z-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-        <div className="space-y-3 max-w-2xl">
-          <div className="flex items-center gap-2.5">
+    <div className="relative overflow-hidden rounded-2xl border border-sky-500/20 bg-neutral-900/60 p-5 sm:p-6 shadow-xl mb-6">
+      <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-5">
+        <div className="space-y-2.5 max-w-2xl">
+          <div className="flex items-center gap-2">
             <span className={`text-[10px] uppercase font-mono font-bold px-2.5 py-1 rounded-full border ${recommendation.badgeColor}`}>
               {recommendation.badge}
-            </span>
-            <span className="text-xs text-neutral-400 font-medium">
-              Tu próximo paso
             </span>
           </div>
 
           <div>
-            <h3 className="text-xl lg:text-2xl font-black tracking-tight text-white flex items-center gap-2.5">
-              <span>{recommendation.icon}</span>
-              <span>{recommendation.title}</span>
+            <h3 className="text-xl lg:text-2xl font-bold tracking-tight text-white">
+              {recommendation.title}
             </h3>
           </div>
         </div>
 
         <button
           onClick={handleAction}
-          className="shrink-0 w-full md:w-auto px-5 py-3 rounded-2xl bg-sky-500 text-neutral-950 font-semibold hover:bg-sky-400 cursor-pointer transition-colors"
+          className="shrink-0 w-full md:w-auto min-h-[44px] px-6 py-2.5 rounded-xl bg-sky-500 text-neutral-950 font-semibold hover:bg-sky-400 cursor-pointer transition-colors flex items-center justify-center text-sm"
         >
           <span>{recommendation.actionText}</span>
         </button>
