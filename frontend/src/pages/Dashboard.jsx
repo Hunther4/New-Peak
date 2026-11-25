@@ -48,7 +48,7 @@ export default function Dashboard() {
       {/* Error Banner if any */}
       {error && (
         <div
-          className="mb-8 p-4 bg-red-500/[0.08] border border-red-500/20 rounded-2xl flex items-center justify-between"
+          className="mb-6 p-4 bg-red-500/[0.08] border border-red-500/20 rounded-2xl flex items-center justify-between"
           style={{ animation: "fadeInUp 0.3s ease-out" }}
         >
           <div className="flex items-center gap-3">
@@ -61,7 +61,7 @@ export default function Dashboard() {
           </div>
           <button
             onClick={clearError}
-            className="text-xs text-red-500/60 hover:text-red-400 transition-colors"
+            className="min-h-[44px] px-3 py-2 text-xs font-medium text-red-400/80 hover:text-red-300 transition-colors flex items-center justify-center cursor-pointer"
           >
             Cerrar
           </button>
@@ -73,14 +73,14 @@ export default function Dashboard() {
         {/* Left Column: Active AI Challenges */}
         <div className="lg:col-span-5 space-y-6">
           <ErrorBoundary fallbackMessage="Los desafíos no pudieron cargarse.">
-            <div className="p-6 rounded-3xl bg-white/[0.02] border border-white/[0.06]">
+            <div className="p-5 sm:p-6 rounded-2xl bg-white/[0.02] border border-white/[0.06]">
               <div className="flex items-center gap-3 mb-4">
-                <div className="w-9 h-9 rounded-lg bg-purple-500/10 border border-purple-500/20 flex items-center justify-center">
-                  <icons.sparkles size={18} strokeWidth={1.8} className="text-purple-400" />
+                <div className="w-9 h-9 rounded-lg bg-amber-500/10 border border-amber-500/20 flex items-center justify-center">
+                  <icons.focus size={18} strokeWidth={1.8} className="text-amber-400" />
                 </div>
                 <div>
                   <h3 className="text-base font-bold text-white tracking-tight">Desafíos Deliberados</h3>
-                  <p className="text-xs text-neutral-400">Micro-metas generadas por IA</p>
+                  <p className="text-xs text-neutral-400">Metas de práctica activas</p>
                 </div>
               </div>
               <ChallengeList />
@@ -91,7 +91,7 @@ export default function Dashboard() {
         {/* Right Column: Deliberate Practice Audit Timeline */}
         <div className="lg:col-span-7">
           <ErrorBoundary fallbackMessage="El registro de auditoría no pudo cargarse.">
-            <div className="p-6 rounded-3xl bg-white/[0.02] border border-white/[0.06]">
+            <div className="p-5 sm:p-6 rounded-2xl bg-white/[0.02] border border-white/[0.06]">
               <div className="flex items-center gap-3 mb-6">
                 <div className="w-9 h-9 rounded-lg bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center">
                   <icons.exam size={18} strokeWidth={1.8} className="text-emerald-400" />

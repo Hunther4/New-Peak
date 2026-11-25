@@ -2,6 +2,7 @@ import { useEffect, useState } from "react"
 import { Outlet, NavLink, useNavigate, useLocation } from "react-router"
 import TopNavBar from "./TopNavBar"
 import CognitiveCoachDrawer from "./CognitiveCoachDrawer"
+import AmbientParticles from "../AmbientParticles"
 import { useStore } from "../../store/store"
 import { icons } from "../ui/icons"
 
@@ -81,8 +82,13 @@ export default function AppShell() {
     return () => window.removeEventListener("keydown", handleKeyDown)
   }, [navigate, toggleCoach, isDrack])
 
+  const isDashboard = pathname === "/"
+
   return (
     <div className="min-h-screen bg-[#101013] relative text-neutral-100">
+      {/* Fondo galáctico estrellado exclusivo para el Dashboard */}
+      {isDashboard && <AmbientParticles />}
+
       {/* Barra lateral — solo desktop */}
       <aside className="hidden lg:flex fixed left-0 top-0 h-full w-16 flex-col items-center py-4 gap-2 border-r border-white/[0.07] bg-[#17171b] z-40">
         <NavLink
@@ -195,7 +201,7 @@ export default function AppShell() {
       <div className="lg:ml-16 flex flex-col min-h-screen">
         <TopNavBar />
 
-        <main className="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-5 lg:py-6 relative z-10 pb-28 lg:pb-10">
+        <main className="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-5 lg:py-6 relative z-10 pb-24 lg:pb-10">
           <Outlet />
         </main>
       </div>
