@@ -24,6 +24,17 @@ from services.learning_patterns_service import (
 # ---------------------------------------------------------------------------
 
 
+def _create_user(session: Session, email: str = "lp-test@example.com") -> int:
+    """Create a User row and return its id."""
+    from models.identity_models import User
+
+    user = User(email=email)
+    session.add(user)
+    session.commit()
+    session.refresh(user)
+    return user.id
+
+
 def _create_skill(session: Session, slug: str = "lp-test-skill") -> int:
     """Create a Skill row and return its id. Caller is responsible for commit."""
     from models.models import Skill
@@ -51,9 +62,11 @@ class TestRecordError:
     """record_error: extracts the error and persists a LearningPattern row."""
 
     def test_record_error_creates_learning_pattern(self, session):
+        user_id = _create_user(session, email="lp-record-creates@example.com")
         skill_id = _create_skill(session, slug="lp-record-creates")
         result = record_error(
             session,
+            user_id=user_id,
             skill_id=skill_id,
             skill_type="problem_set",
             session_id=1,
@@ -80,9 +93,11 @@ class TestRecordError:
         assert len(rows) == 1
 
     def test_record_error_returns_none_for_correct(self, session):
+        user_id = _create_user(session, email="lp-record-correct@example.com")
         skill_id = _create_skill(session, slug="lp-record-correct")
         result = record_error(
             session,
+            user_id=user_id,
             skill_id=skill_id,
             skill_type="problem_set",
             session_id=1,
@@ -166,9 +181,11 @@ class TestErrorPatternUpsert:
     """ErrorPattern aggregation: count and severity are updated on each error."""
 
     def test_error_pattern_new_type(self, session):
+        user_id = _create_user(session, email="lp-agg-new@example.com")
         skill_id = _create_skill(session, slug="lp-agg-new")
         record_error(
             session,
+            user_id=user_id,
             skill_id=skill_id,
             skill_type="iq_practice",
             session_id=1,
@@ -186,10 +203,12 @@ class TestErrorPatternUpsert:
         assert rows[0].severity == 0.1
 
     def test_error_pattern_upsert_increments(self, session):
+        user_id = _create_user(session, email="lp-agg-increments@example.com")
         skill_id = _create_skill(session, slug="lp-agg-increments")
         # First error of type
         record_error(
             session,
+            user_id=user_id,
             skill_id=skill_id,
             skill_type="iq_practice",
             session_id=1,
@@ -200,6 +219,7 @@ class TestErrorPatternUpsert:
         # Second error of the same type
         record_error(
             session,
+            user_id=user_id,
             skill_id=skill_id,
             skill_type="iq_practice",
             session_id=1,
@@ -218,11 +238,13 @@ class TestErrorPatternUpsert:
 
     def test_error_pattern_severity_calculation(self, session):
         """severity = count / total_errors for that skill (capped at 1.0)."""
+        user_id = _create_user(session, email="lp-agg-severity@example.com")
         skill_id = _create_skill(session, slug="lp-agg-severity")
 
         # First error: type A → count=1, total=1, severity=1.0 (recalculated)
         record_error(
             session,
+            user_id=user_id,
             skill_id=skill_id,
             skill_type="iq_practice",
             session_id=1,
@@ -233,6 +255,7 @@ class TestErrorPatternUpsert:
         # Second error: type B → count=1, total=2, severity=0.5
         record_error(
             session,
+            user_id=user_id,
             skill_id=skill_id,
             skill_type="iq_practice",
             session_id=2,
@@ -243,6 +266,7 @@ class TestErrorPatternUpsert:
         # Third error: type A again → count=2, total=3, severity=2/3
         record_error(
             session,
+            user_id=user_id,
             skill_id=skill_id,
             skill_type="iq_practice",
             session_id=3,
@@ -274,11 +298,13 @@ class TestSlidingWindow:
     """get_sliding_window: returns last N patterns ordered by date desc."""
 
     def test_sliding_window_returns_last_25(self, session):
+        user_id = _create_user(session, email="lp-window-25@example.com")
         skill_id = _create_skill(session, slug="lp-window-25")
 
         for i in range(30):
             record_error(
                 session,
+                user_id=user_id,
                 skill_id=skill_id,
                 skill_type="iq_practice",
                 session_id=i,
@@ -306,11 +332,13 @@ class TestSlidingWindow:
         assert window == []
 
     def test_sliding_window_ordered_by_date(self, session):
+        user_id = _create_user(session, email="lp-window-ordered@example.com")
         skill_id = _create_skill(session, slug="lp-window-ordered")
 
         for i in range(10):
             record_error(
                 session,
+                user_id=user_id,
                 skill_id=skill_id,
                 skill_type="iq_practice",
                 session_id=i,
@@ -345,12 +373,14 @@ class TestFormatPatternsForPrompt:
         assert result == ""
 
     def test_format_patterns_with_data(self, session):
+        user_id = _create_user(session, email="lp-format-data@example.com")
         skill_id = _create_skill(session, slug="lp-format-data")
 
         # Two arithmetic errors
         for i in range(2):
             record_error(
                 session,
+                user_id=user_id,
                 skill_id=skill_id,
                 skill_type="problem_set",
                 session_id=100 + i,
@@ -374,12 +404,14 @@ class TestFormatPatternsForPrompt:
         assert "severidad" in result
 
     def test_format_patterns_includes_recent(self, session):
+        user_id = _create_user(session, email="lp-format-recent@example.com")
         skill_id = _create_skill(session, slug="lp-format-recent")
 
         # Insert 12 errors → sliding window (limit=10) is queried internally
         for i in range(12):
             record_error(
                 session,
+                user_id=user_id,
                 skill_id=skill_id,
                 skill_type="iq_practice",
                 session_id=200 + i,

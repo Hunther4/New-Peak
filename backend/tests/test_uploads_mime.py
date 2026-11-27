@@ -70,6 +70,20 @@ class TestUploadsMimeValidation:
         response = client.put("/uploads/test-file", headers=headers)
         assert response.status_code != 415
 
+    def test_uploads_post_with_svg_returns_415(self, client, auth_headers):
+        """GIVEN /uploads/ path with image/svg+xml WHEN mutating request THEN 415."""
+        headers = {
+            "X-API-Key": auth_headers["X-API-Key"],
+            "Content-Type": "image/svg+xml",
+        }
+        response = client.put("/uploads/test-file", headers=headers)
+        assert response.status_code == 415
+
+    def test_uploads_post_without_content_type_returns_415(self, client, auth_headers):
+        """GIVEN /uploads/ path without Content-Type WHEN mutating request THEN 415."""
+        response = client.put("/uploads/test-file", headers={"X-API-Key": auth_headers["X-API-Key"]})
+        assert response.status_code == 415
+
     def test_non_uploads_path_not_affected(self, client, auth_headers):
         """GIVEN non-/uploads/ path with invalid Content-Type WHEN request THEN not blocked by MIME check."""
         response = client.get(

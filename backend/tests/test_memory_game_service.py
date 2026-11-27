@@ -10,7 +10,9 @@ import json
 from unittest.mock import patch
 
 import pytest
+from sqlmodel import select
 
+from models import User
 from models.models import MemoryNumberRound, MemoryNumberSession
 from models.models import Session as PracticeSession
 from services import memory_game_service
@@ -70,9 +72,20 @@ def mock_memory_game_deps():
 # =============================================================================
 
 
+def _get_or_create_user(db, email="memory-service-test@example.com"):
+    user = db.exec(select(User).where(User.email == email)).first()
+    if not user:
+        user = User(email=email)
+        db.add(user)
+        db.commit()
+        db.refresh(user)
+    return user
+
+
 def _create_mem_session(db, skill_id):
     """Create a fresh MemoryNumberSession and return it."""
-    mem = MemoryNumberSession(skill_id=skill_id)
+    user = _get_or_create_user(db)
+    mem = MemoryNumberSession(skill_id=skill_id, user_id=user.id)
     db.add(mem)
     db.commit()
     db.refresh(mem)
@@ -82,6 +95,7 @@ def _create_mem_session(db, skill_id):
 def _create_mem_round(db, mem_session, span=4, phase=1):
     """Create a round with known values."""
     rnd = MemoryNumberRound(
+        user_id=mem_session.user_id,
         game_session_id=mem_session.id,
         phase=phase,
         span=span,
@@ -106,12 +120,14 @@ class TestIniciarSesion:
 
     def test_iniciar_sesion_creates_session(self, session, skill_factory):
         """Verify session created with correct defaults."""
+        user = _get_or_create_user(session)
         skill = skill_factory(skill_type="memory_number")
 
-        mem = memory_game_service.iniciar_sesion(session, skill.id)
+        mem = memory_game_service.iniciar_sesion(session, skill.id, user.id)
 
         assert mem.id is not None
         assert mem.skill_id == skill.id
+        assert mem.user_id == user.id
         assert mem.phase == 1
         assert mem.current_span == 4
         assert mem.is_active is True
@@ -125,7 +141,7 @@ class TestIniciarSesion:
     def test_iniciar_sesion_invalid_skill(self, session):
         """Raises ValueError for bad skill_id."""
         with pytest.raises(ValueError, match="Skill not found"):
-            memory_game_service.iniciar_sesion(session, 99999)
+            memory_game_service.iniciar_sesion(session, 99999, 1)
 
 
 # =============================================================================
@@ -339,6 +355,7 @@ class TestLogRoundStrategy:
 
         # Add an attempt so effective=True
         attempt = MemoryNumberAttempt(
+            user_id=mem.user_id,
             round_id=rnd.id,
             submitted_numbers_json=json.dumps([4, 8, 5, 3]),
             correct=True,
@@ -355,6 +372,7 @@ class TestLogRoundStrategy:
 
         log = session.get(MemoryStrategyLog, result["id"])
         assert log is not None
+        assert log.user_id == mem.user_id
         assert log.strategy_used == "chunking"
         assert log.span_at_attempt == 4
 
@@ -393,6 +411,7 @@ class TestSaveSessionMeta:
 
         meta = session.get(MemorySessionMeta, result["id"])
         assert meta is not None
+        assert meta.user_id == mem.user_id
         assert meta.notes == "Usé chunking de a 3"
 
     def test_save_session_meta_invalid_session(self, session):

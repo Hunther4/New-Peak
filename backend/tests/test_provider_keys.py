@@ -164,8 +164,13 @@ def test_get_keys_reflects_env_configured_key(client, monkeypatch):
 
 def test_put_key_saves_and_returns_masked(client, monkeypatch):
     _scrub_env(monkeypatch)
+    monkeypatch.setenv("PEAK_ADMIN_KEY", "test-admin-key")
     full = "sk-or-v1-abcdef1234567890"
-    resp = client.put("/api/models/keys/openrouter", json={"key": full})
+    resp = client.put(
+        "/api/models/keys/openrouter",
+        json={"key": full},
+        headers={"X-Admin-Key": "test-admin-key"},
+    )
     assert resp.status_code == 200
     body = resp.json()
     assert body["status"] == "success"
@@ -183,15 +188,25 @@ def test_put_key_saves_and_returns_masked(client, monkeypatch):
 
 def test_put_key_empty_clears_setting(client, monkeypatch):
     _scrub_env(monkeypatch)
+    monkeypatch.setenv("PEAK_ADMIN_KEY", "test-admin-key")
     save_provider_key("groq", "some-key-123456")
-    resp = client.put("/api/models/keys/groq", json={"key": ""})
+    resp = client.put(
+        "/api/models/keys/groq",
+        json={"key": ""},
+        headers={"X-Admin-Key": "test-admin-key"},
+    )
     assert resp.status_code == 200
     assert resp.json()["configured"] is False
     assert resolve_provider_key("groq") == ""
 
 
-def test_put_key_invalid_provider_400(client):
-    resp = client.put("/api/models/keys/anthropic", json={"key": "x"})
+def test_put_key_invalid_provider_400(client, monkeypatch):
+    monkeypatch.setenv("PEAK_ADMIN_KEY", "test-admin-key")
+    resp = client.put(
+        "/api/models/keys/anthropic",
+        json={"key": "x"},
+        headers={"X-Admin-Key": "test-admin-key"},
+    )
     assert resp.status_code == 400
     assert "anthropic" in resp.json()["detail"]
 

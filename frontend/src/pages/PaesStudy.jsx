@@ -508,7 +508,7 @@ const SUBJECT_EXAMS_CONFIG = {
                     {subtopics.map((st) => (
                       <div
                         key={st.id}
-                        className="p-4 rounded-2xl bg-neutral-950/60 border border-white/[0.04] hover:border-white/[0.1] transition-all flex items-center justify-between gap-3"
+                        className="p-4 rounded-2xl bg-neutral-950/60 border border-white/[0.04] hover:border-white/[0.1] transition-colors flex items-center justify-between gap-3"
                       >
                         <div className="flex-1 min-w-0">
                           <h4 className="text-xs font-bold text-white truncate">{st.name}</h4>
@@ -522,7 +522,7 @@ const SUBJECT_EXAMS_CONFIG = {
                           </div>
                           <div className="w-full bg-neutral-800 h-1.5 rounded-full overflow-hidden mt-2">
                             <div
-                              className="bg-sky-500 h-full rounded-full transition-all duration-500"
+                              className="bg-sky-500 h-full rounded-full transition-[width] duration-500"
                               style={{ width: `${Math.round(st.mastery * 100)}%` }}
                             />
                           </div>
@@ -530,7 +530,7 @@ const SUBJECT_EXAMS_CONFIG = {
 
                         <button
                           onClick={() => handleStartSubtopic(st.slug)}
-                          className="px-3.5 py-2 bg-neutral-800 hover:bg-sky-500 hover:text-neutral-950 text-neutral-200 text-xs font-bold rounded-xl border border-white/[0.08] transition-all shrink-0 cursor-pointer"
+                          className="px-3.5 py-2 bg-neutral-800 hover:bg-sky-500 hover:text-neutral-950 text-neutral-200 text-xs font-bold rounded-xl border border-white/[0.08] transition-colors shrink-0 cursor-pointer"
                         >
                           Entrenar
                         </button>
@@ -560,6 +560,7 @@ const SUBJECT_EXAMS_CONFIG = {
 
                 <div className="flex items-center gap-3 flex-wrap">
                   <select
+                    aria-label="Seleccionar plantilla de ejercicio"
                     value={parametricTemplate}
                     onChange={(e) => {
                       setParametricTemplate(e.target.value)
@@ -616,7 +617,7 @@ const SUBJECT_EXAMS_CONFIG = {
                           type="button"
                           disabled={parametricEvaluated || parametricRevealed}
                           onClick={() => setParametricSelected(optKey)}
-                          className={`p-4 rounded-2xl border transition-all text-left flex items-center gap-3.5 cursor-pointer disabled:cursor-default ${borderBgClass}`}
+                          className={`p-4 rounded-2xl border transition-colors text-left flex items-center gap-3.5 cursor-pointer disabled:cursor-default ${borderBgClass}`}
                         >
                           <span className={`w-8 h-8 rounded-xl flex items-center justify-center font-bold text-xs font-mono shrink-0 transition-colors ${
                             (parametricEvaluated || parametricRevealed) && isCorrect
@@ -762,7 +763,7 @@ const SUBJECT_EXAMS_CONFIG = {
                   )}
                 </div>
               ) : (
-                <div className="text-center py-12 text-neutral-500 text-xs">
+                <div className="text-center py-12 text-neutral-400 text-xs">
                   Haz clic en &quot;Nueva Instancia&quot; para probar el motor algebraico SymPy.
                 </div>
               )}

@@ -12,10 +12,10 @@ import sys
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "../..")))
 
-from sqlmodel import Session, select
+from sqlmodel import Session
 
 from core.database import engine
-from models.paes_models import PaesEjeTematico, PaesLearningState, PaesSubtopic, PaesTopic
+from models.paes_models import PaesEjeTematico, PaesSubtopic, PaesTopic
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("seed_curriculum_expansion")
@@ -291,7 +291,6 @@ def seed_expansion(session_arg: Session = None):
     def _seed(session):
         added_topics = 0
         added_subtopics = 0
-        added_states = 0
 
         # 1. Extra Topics
         for top_data in EXTRA_TOPICS:
@@ -314,7 +313,7 @@ def seed_expansion(session_arg: Session = None):
 
         session.flush()
 
-        # 2. Extra Subtopics + learning states for user 1
+        # 2. Extra Subtopics (learning states are created per-user on enrollment/first practice)
         for sub_data in EXTRA_SUBTOPICS:
             topic = session.get(PaesTopic, sub_data["topic_id"])
             if not topic:
@@ -335,33 +334,11 @@ def seed_expansion(session_arg: Session = None):
                 added_subtopics += 1
                 logger.info("Subtopic added: %s (%s)", st.slug, st.name)
 
-            # Ensure initial learning state for user 1
-            state = session.exec(
-                select(PaesLearningState).where(
-                    PaesLearningState.user_id == 1,
-                    PaesLearningState.subtopic_id == sub_data["id"],
-                )
-            ).first()
-            if not state:
-                state = PaesLearningState(
-                    id=f"st-1-{sub_data['id']}",
-                    user_id=1,
-                    subtopic_id=sub_data["id"],
-                    mastery_score=0.0,
-                    confidence_score=0.0,
-                    total_attempts=0,
-                    total_correct=0,
-                    leitner_box=1,
-                )
-                session.add(state)
-                added_states += 1
-
         session.commit()
         logger.info(
-            "Curriculum expansion complete — %d topics, %d subtopics, %d learning states added.",
+            "Curriculum expansion complete — %d topics, %d subtopics added.",
             added_topics,
             added_subtopics,
-            added_states,
         )
 
     if session_arg:

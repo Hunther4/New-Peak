@@ -88,9 +88,15 @@ def test_bad_fk_raises_integrity_error(engine):
 
 def test_cascade_skilllevelhistory(engine):
     """Deleting a Skill cascades to its SkillLevelHistory rows."""
+    from models.identity_models import User
     from models.models import Skill, SkillLevelHistory
 
     with Session(engine) as session:
+        user = User(email="cascade-slh@example.com")
+        session.add(user)
+        session.commit()
+        session.refresh(user)
+
         skill = Skill(
             slug="cascade-slh",
             name="Cascade SLH",
@@ -103,6 +109,7 @@ def test_cascade_skilllevelhistory(engine):
         skill_id = skill.id
 
         slh = SkillLevelHistory(
+            user_id=user.id,
             skill_id=skill_id,
             success=True,
             level_before=1.0,
@@ -126,8 +133,11 @@ def test_cascade_skilllevelhistory(engine):
 def test_cascade_cognitivesession_cognitivetrial(engine):
     """Deleting a CognitiveSession cascades to its CognitiveTrials."""
     from models.cognitive_models import CognitiveSession, CognitiveSkill, CognitiveTrial
+    from models.identity_models import User
 
     with Session(engine) as session:
+        user = User(email="cascade-cog@example.com")
+        session.add(user)
         skill = CognitiveSkill(
             nombre="Test",
             descripcion="Test",
@@ -137,6 +147,7 @@ def test_cascade_cognitivesession_cognitivetrial(engine):
         session.commit()
 
         cs = CognitiveSession(
+            user_id=user.id,
             cognitive_skill_id=skill.id,
         )
         session.add(cs)
@@ -144,6 +155,7 @@ def test_cascade_cognitivesession_cognitivetrial(engine):
         cs_id = cs.id
 
         ct = CognitiveTrial(
+            user_id=user.id,
             session_id=cs_id,
             estimulo="test",
             respuesta_esperada="A",
@@ -171,6 +183,7 @@ def test_sessionerror_discriminator_no_fk(engine):
     iqpracticesession depending on session_type. Since no single FK
     is possible, deleting a consolidated Session must NOT cascade.
     """
+    from models.identity_models import User
     from models.models import (
         ErrorPattern,
         SessionError,
@@ -181,6 +194,11 @@ def test_sessionerror_discriminator_no_fk(engine):
     )
 
     with Session(engine) as session:
+        user = User(email="discriminator-se@example.com")
+        session.add(user)
+        session.commit()
+        session.refresh(user)
+
         skill = Skill(
             slug="discriminator-se",
             name="Discriminator SE",
@@ -192,6 +210,7 @@ def test_sessionerror_discriminator_no_fk(engine):
         session.commit()
 
         ps = PracticeSession(
+            user_id=user.id,
             skill_id=skill.id,
             duration_minutes=10,
             what_i_practiced="test discriminator",
@@ -203,6 +222,7 @@ def test_sessionerror_discriminator_no_fk(engine):
         session.commit()
 
         ep = ErrorPattern(
+            user_id=user.id,
             skill_id=skill.id,
             skill_type="memory_number",
             error_type="test",
@@ -212,6 +232,7 @@ def test_sessionerror_discriminator_no_fk(engine):
 
         # session_id uses a game session ID (mocked), NOT consolidated session.id
         se = SessionError(
+            user_id=user.id,
             session_id=ps.id,  # This is a game session ID, not session.id
             session_type="memory_number",
             error_pattern_id=ep.id,
@@ -239,9 +260,15 @@ def test_sessionerror_discriminator_no_fk(engine):
 
 def test_errorpattern_unique_constraint(engine):
     """Duplicate (skill_id, error_type) MUST raise IntegrityError."""
+    from models.identity_models import User
     from models.models import ErrorPattern, Skill
 
     with Session(engine) as session:
+        user = User(email="unique-ep@example.com")
+        session.add(user)
+        session.commit()
+        session.refresh(user)
+
         skill = Skill(
             slug="unique-ep",
             name="Unique EP",
@@ -255,6 +282,7 @@ def test_errorpattern_unique_constraint(engine):
 
         # First insert must succeed
         ep1 = ErrorPattern(
+            user_id=user.id,
             skill_id=skill_id,
             skill_type="memory_number",
             error_type="duplicate_test",
@@ -266,6 +294,7 @@ def test_errorpattern_unique_constraint(engine):
 
         # Second insert with same (skill_id, error_type) must fail
         ep2 = ErrorPattern(
+            user_id=user.id,
             skill_id=skill_id,
             skill_type="memory_number",
             error_type="duplicate_test",
@@ -289,6 +318,7 @@ def test_errorpattern_unique_constraint(engine):
 
 def test_orphan_cleanup_idempotent(engine, monkeypatch):
     """Migration 006 destructive mode removes orphans; re-run finds zero."""
+    from models.identity_models import User
     from models.models import ErrorPattern, Skill
 
     # Ensure DRY_RUN is off for this test
@@ -296,6 +326,11 @@ def test_orphan_cleanup_idempotent(engine, monkeypatch):
 
     # 1. Insert a skill with an error pattern
     with Session(engine) as session:
+        user = User(email="orphan-test@example.com")
+        session.add(user)
+        session.commit()
+        session.refresh(user)
+
         skill = Skill(
             slug="orphan-test",
             name="Orphan Test",
@@ -308,6 +343,7 @@ def test_orphan_cleanup_idempotent(engine, monkeypatch):
         skill_id = skill.id
 
         ep = ErrorPattern(
+            user_id=user.id,
             skill_id=skill_id,
             skill_type="memory_number",
             error_type="orphan_test",

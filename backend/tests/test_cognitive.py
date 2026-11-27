@@ -139,19 +139,19 @@ def test_upload_trials_bulk_and_finalize(client, cog_skill):
 def test_session_adaptive_ladder_continuation(client, cog_skill, session):
     """Una nueva sesión hereda el nivel N de la sesión anterior completada para esa skill."""
     # Creamos una sesión completada en nivel N=3
-    past_session = CognitiveSession(
-        cognitive_skill_id=cog_skill.id,
-        nivel_n_alcanzado=3,
-        tasa_precision=0.85,
-        tiempo_reaccion_promedio_ms=400.0,
-        fecha_fin=None,  # se finalizará a través de la API o directo
-    )
+    past_resp = client.post("/api/cognitive/sessions/", json={"cognitive_skill_id": cog_skill.id})
+    assert past_resp.status_code == 201
+    past_session = session.get(CognitiveSession, past_resp.json()["id"])
+    past_session.nivel_n_alcanzado = 3
+    past_session.tasa_precision = 0.85
+    past_session.tiempo_reaccion_promedio_ms = 400.0
     session.add(past_session)
     session.commit()
     session.refresh(past_session)
 
     # Añadimos un trial para poder finalizarla
     trial = CognitiveTrial(
+        user_id=past_session.user_id,
         session_id=past_session.id,
         estimulo="C",
         respuesta_esperada="A",

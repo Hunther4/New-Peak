@@ -76,11 +76,11 @@ export default function DeliberatePracticeHero() {
             <span className="text-2xl lg:text-3xl font-bold font-mono tabular-nums text-emerald-400">
               {stats.ratio}%
             </span>
-            <span className="text-xs text-neutral-500">deliberado</span>
+            <span className="text-xs text-neutral-400">deliberado</span>
           </div>
           <div className="w-full bg-white/[0.06] h-1.5 rounded-full mt-3 overflow-hidden">
             <div
-              className="bg-emerald-500 h-full rounded-full transition-all duration-500"
+              className="bg-emerald-500 h-full rounded-full transition-[width] duration-500"
               style={{ width: `${Math.min(100, Math.max(5, stats.ratio))}%` }}
             />
           </div>
@@ -96,7 +96,7 @@ export default function DeliberatePracticeHero() {
             <span className="text-2xl lg:text-3xl font-bold font-mono tabular-nums text-white">
               {stats.deliberate}
             </span>
-            <span className="text-xs text-neutral-500">sesiones</span>
+            <span className="text-xs text-neutral-400">sesiones</span>
           </div>
           <span className="text-[10px] text-emerald-400/90 font-medium mt-2 block">
             Con objetivo & micro-errores
@@ -113,7 +113,7 @@ export default function DeliberatePracticeHero() {
             <span className="text-2xl lg:text-3xl font-bold font-mono tabular-nums text-white">
               {stats.purposeful}
             </span>
-            <span className="text-xs text-neutral-500">sesiones</span>
+            <span className="text-xs text-neutral-400">sesiones</span>
           </div>
           <span className="text-[10px] text-emerald-400/90 font-medium mt-2 block">
             Estructuradas en la frontera
@@ -130,7 +130,7 @@ export default function DeliberatePracticeHero() {
             <span className="text-2xl lg:text-3xl font-bold font-mono tabular-nums text-orange-400">
               {summary?.streak_days ?? 0}
             </span>
-            <span className="text-xs text-neutral-500">días racha</span>
+            <span className="text-xs text-neutral-400">días racha</span>
           </div>
           <span className="text-[10px] text-neutral-400 font-medium mt-2 block">
             {stats.total} entrenamientos totales

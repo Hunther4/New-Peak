@@ -90,7 +90,7 @@ class UploadsMimeMiddleware(BaseHTTPMiddleware):
         if request.url.path.startswith("/uploads"):
             if request.method in ("POST", "PUT", "PATCH"):
                 content_type = request.headers.get("Content-Type", "").split(";")[0].strip().lower()
-                if content_type and content_type not in ALLOWED_UPLOAD_MIMES and not content_type.startswith("image/"):
+                if content_type not in ALLOWED_UPLOAD_MIMES:
                     return Response(
                         content="Unsupported Media Type",
                         status_code=415,
@@ -110,8 +110,8 @@ def _check_cors_production_guard():
 
 def _check_disable_auth_production_guard():
     """The DISABLE_AUTH test/legacy bypass must never reach production (R6)."""
-    if os.getenv("DISABLE_AUTH") == "1" and os.getenv("PRODUCTION") == "1":
-        raise RuntimeError("refusing to start: DISABLE_AUTH=1 is incompatible with PRODUCTION=1")
+    if (os.getenv("DISABLE_AUTH") == "1" or os.getenv("PEAK_BETA_MODE") == "1") and os.getenv("PRODUCTION") == "1":
+        raise RuntimeError("refusing to start: DISABLE_AUTH=1 or PEAK_BETA_MODE=1 is incompatible with PRODUCTION=1")
 
 
 @asynccontextmanager
@@ -122,7 +122,7 @@ async def lifespan(app: FastAPI):
     )
     _check_disable_auth_production_guard()
     _check_cors_production_guard()
-    if os.getenv("DISABLE_AUTH") == "1":
+    if os.getenv("DISABLE_AUTH") == "1" or os.getenv("PEAK_BETA_MODE") == "1":
         logger.warning("Authentication DISABLED -- API is open")
     create_db_and_tables()
     raw_key = api_key_manager.initialize()

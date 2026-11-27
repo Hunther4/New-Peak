@@ -17,7 +17,10 @@ from sqlmodel import func, select
 
 from models.models import (
     ErrorPattern,
+    IQPracticeSession,
     LearningPattern,
+    MathThinkingSession,
+    MemoryNumberSession,
     SessionError,
 )
 
@@ -128,6 +131,7 @@ def record_error(
     round_id: int,
     attempt_id: int,
     is_correct: bool,
+    user_id: Optional[int] = None,
     user_answer=None,
     correct_answer=None,
     puzzle_type: Optional[str] = None,
@@ -150,8 +154,23 @@ def record_error(
     if error_type is None:
         return None
 
+    if user_id is None:
+        session_model_map = {
+            "problem_set": MathThinkingSession,
+            "iq_practice": IQPracticeSession,
+            "memory_number": MemoryNumberSession,
+        }
+        model_cls = session_model_map.get(skill_type)
+        if model_cls is not None:
+            game_session = db.get(model_cls, session_id)
+            if game_session is not None:
+                user_id = game_session.user_id
+    if user_id is None:
+        raise ValueError("user_id is required when game session is not found")
+
     # 1. Store raw learning pattern
     pattern = LearningPattern(
+        user_id=user_id,
         skill_id=skill_id,
         skill_type=skill_type,
         session_id=session_id,
@@ -180,6 +199,7 @@ def record_error(
         db.add(existing)
     else:
         ep = ErrorPattern(
+            user_id=user_id,
             skill_id=skill_id,
             skill_type=skill_type,
             error_type=error_type,
@@ -191,6 +211,7 @@ def record_error(
 
     # 3. Link session to error pattern
     se = SessionError(
+        user_id=user_id,
         session_id=session_id,
         session_type=skill_type,
         error_pattern_id=existing.id if existing else ep.id,

@@ -23,8 +23,10 @@ export default function GuidedPractice({ skillId, onClose }) {
   const textareaRef = useRef(null)
   const phaseRef = useRef(phase)
   const isPausedRef = useRef(isPaused)
-  phaseRef.current = phase
-  isPausedRef.current = isPaused
+  useEffect(() => {
+    phaseRef.current = phase
+    isPausedRef.current = isPaused
+  }, [phase, isPaused])
 
   // Get skill name from summary
   const skill = summary?.skills?.find(s => s.skill.id === skillId)
@@ -91,10 +93,12 @@ export default function GuidedPractice({ skillId, onClose }) {
     } finally {
       setIsSubmitting(false)
     }
-  }, [elapsedSeconds, description, difficulty, skillId, skillName, createSession])
+  }, [isSubmitting, elapsedSeconds, description, difficulty, skillId, skillName, createSession])
 
   const finishRef = useRef(handleFinish)
-  finishRef.current = handleFinish
+  useEffect(() => {
+    finishRef.current = handleFinish
+  }, [handleFinish])
 
   // Keyboard shortcuts
   useEffect(() => {

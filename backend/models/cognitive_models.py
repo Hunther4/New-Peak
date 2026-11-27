@@ -1,6 +1,7 @@
 from datetime import datetime, timezone
 from typing import Optional
 
+from sqlalchemy import UniqueConstraint
 from sqlmodel import Field, SQLModel
 
 
@@ -18,6 +19,7 @@ class CognitiveSession(SQLModel, table=True):
     """Telemetría global de una sesión de entrenamiento cerebral."""
 
     id: Optional[int] = Field(default=None, primary_key=True)
+    user_id: int = Field(foreign_key="users.id", ondelete="CASCADE", index=True)
     cognitive_skill_id: int = Field(foreign_key="cognitiveskill.id", ondelete="CASCADE")
     fecha_inicio: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     fecha_fin: Optional[datetime] = None
@@ -31,6 +33,7 @@ class CognitiveTrial(SQLModel, table=True):
     """Micro‑dato de cada estímulo/pregunta de la sesión."""
 
     id: Optional[int] = Field(default=None, primary_key=True)
+    user_id: int = Field(foreign_key="users.id", ondelete="CASCADE", index=True)
     session_id: int = Field(foreign_key="cognitivesession.id", ondelete="CASCADE")
     estimulo: str
     respuesta_esperada: str
@@ -51,6 +54,7 @@ class MemorySessionMeta(SQLModel, table=True):
     """
 
     id: Optional[int] = Field(default=None, primary_key=True)
+    user_id: int = Field(foreign_key="users.id", ondelete="CASCADE", index=True)
     game_session_id: int = Field(foreign_key="memorynumbersession.id", ondelete="CASCADE", index=True)
     strategy_type: str = Field(
         default="none",
@@ -78,6 +82,7 @@ class MemoryStrategyLog(SQLModel, table=True):
     """
 
     id: Optional[int] = Field(default=None, primary_key=True)
+    user_id: int = Field(foreign_key="users.id", ondelete="CASCADE", index=True)
     game_session_id: int = Field(foreign_key="memorynumbersession.id", ondelete="CASCADE", index=True)
     round_id: int = Field(foreign_key="memorynumberround.id", ondelete="CASCADE", index=True)
     strategy_used: str = Field(
@@ -90,3 +95,16 @@ class MemoryStrategyLog(SQLModel, table=True):
     )
     span_at_attempt: int = Field(ge=4, description="Span when this attempt was made")
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+
+class UserCognitiveSkillState(SQLModel, table=True):
+    """Per-user mutable N-level state for a shared CognitiveSkill catalog entry."""
+
+    __tablename__ = "user_cognitive_skill_states"
+    __table_args__ = (UniqueConstraint("user_id", "cognitive_skill_id", name="uq_user_cognitive_skill_state"),)
+
+    id: Optional[int] = Field(default=None, primary_key=True)
+    user_id: int = Field(foreign_key="users.id", ondelete="CASCADE", index=True)
+    cognitive_skill_id: int = Field(foreign_key="cognitiveskill.id", ondelete="CASCADE", index=True)
+    nivel_n_actual: int = Field(default=1, ge=1)
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))

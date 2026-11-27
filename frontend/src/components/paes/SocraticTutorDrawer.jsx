@@ -1,5 +1,6 @@
 import React, { useState } from "react"
 import { MathRenderer } from "./MathRenderer"
+import { icons } from "../ui/icons"
 
 export function SocraticTutorDrawer({ hints = [], onRequestHint, loading = false }) {
   const [studentInput, setStudentInput] = useState("")
@@ -15,7 +16,7 @@ export function SocraticTutorDrawer({ hints = [], onRequestHint, loading = false
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-2">
           <div className="w-7 h-7 rounded-lg bg-emerald-500/20 text-emerald-400 flex items-center justify-center font-bold text-sm">
-            
+            <icons.lightbulb size={15} strokeWidth={2} aria-hidden="true" />
           </div>
           <h4 className="text-sm font-bold text-white uppercase tracking-wider">
             Tutor Socrático Adaptativo
@@ -34,7 +35,7 @@ export function SocraticTutorDrawer({ hints = [], onRequestHint, loading = false
           <button
             onClick={() => onRequestHint(null)}
             disabled={loading}
-            className="px-4 py-2 bg-neutral-800 hover:bg-neutral-700 text-neutral-200 text-xs font-semibold rounded-xl border border-white/[0.08] transition-all cursor-pointer"
+            className="px-4 py-2 bg-neutral-800 hover:bg-neutral-700 text-neutral-200 text-xs font-semibold rounded-xl border border-white/[0.08] transition-colors cursor-pointer"
           >
             {loading ? "Generando pista..." : "Pedir Pista Nivel 1"}
           </button>
@@ -65,7 +66,7 @@ export function SocraticTutorDrawer({ hints = [], onRequestHint, loading = false
               <button
                 type="submit"
                 disabled={loading}
-                className="px-3 py-2 bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-400 border border-emerald-500/30 rounded-xl text-xs font-bold transition-all"
+                className="px-3 py-2 bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-400 border border-emerald-500/30 rounded-xl text-xs font-bold transition-colors"
               >
                 {loading ? "..." : `Pista ${hints.length + 1}`}
               </button>

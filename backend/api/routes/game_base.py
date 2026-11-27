@@ -15,6 +15,7 @@ from pydantic import BaseModel
 from sqlmodel import Session, select
 
 from core.database import get_session
+from core.identity import Principal, UserPrincipalDep
 from core.limiter import get_rate_limit_str, limiter
 
 
@@ -86,9 +87,14 @@ class GameRouter:
 
         @router.post("/sessions")
         @limiter.limit(get_rate_limit_str())
-        def create_session(request: Request, body: self.session_create_body, db: Session = Depends(get_session)):
+        def create_session(
+            request: Request,
+            body: self.session_create_body,
+            principal: Principal = UserPrincipalDep,
+            db: Session = Depends(get_session),
+        ):
             try:
-                session = service.iniciar_sesion(db, body.skill_id)
+                session = service.iniciar_sesion(db, body.skill_id, principal.user_id)
                 return self.format_session(session)
             except ValueError as e:
                 raise HTTPException(404, str(e))
@@ -126,11 +132,12 @@ class GameRouter:
             request: Request,
             session_id: int,
             payload: Optional[ConsolidatePayload] = Body(default=None),
+            principal: Principal = UserPrincipalDep,
             db: Session = Depends(get_session),
         ):
             try:
                 elapsed_seconds = payload.elapsed_seconds if payload else None
-                return service.consolidar_sesion(db, session_id, elapsed_seconds)
+                return service.consolidar_sesion(db, session_id, elapsed_seconds, user_id=principal.user_id)
             except ValueError as e:
                 if self.always_use_error_status:
                     raise HTTPException(self.consolidate_error_status, str(e))

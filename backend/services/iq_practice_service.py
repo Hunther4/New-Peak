@@ -21,8 +21,8 @@ def load_skill_config():
         return yaml.safe_load(f)
 
 
-def iniciar_sesion(db: Session, skill_id: int) -> IQPracticeSession:
-    return iniciar_sesion_base(db, IQPracticeSession, skill_id)
+def iniciar_sesion(db: Session, skill_id: int, user_id: int) -> IQPracticeSession:
+    return iniciar_sesion_base(db, IQPracticeSession, skill_id, user_id)
 
 
 def crear_round(db: Session, session_id: int) -> tuple[IQPracticeRound, dict]:
@@ -43,6 +43,7 @@ def crear_round(db: Session, session_id: int) -> tuple[IQPracticeRound, dict]:
     )
 
     round_obj = IQPracticeRound(
+        user_id=iq_session.user_id,
         session_id=session_id,
         level=iq_session.level,
         puzzle_type=puzzle["puzzle_type"],
@@ -81,6 +82,7 @@ def enviar_intento(db: Session, round_id: int, user_answer: str) -> dict:
     )
 
     attempt = IQPracticeAttempt(
+        user_id=round_obj.user_id,
         round_id=round_id,
         user_answer=user_answer,
         correct=correct,
@@ -98,6 +100,7 @@ def enviar_intento(db: Session, round_id: int, user_answer: str) -> dict:
             round_id=round_id,
             attempt_id=attempt.id,
             is_correct=correct,
+            user_id=iq_session.user_id,
             user_answer=user_answer,
             correct_answer=round_obj.correct_answer,
             puzzle_type=round_obj.puzzle_type,
@@ -123,7 +126,12 @@ def enviar_intento(db: Session, round_id: int, user_answer: str) -> dict:
     }
 
 
-def consolidar_sesion(db: Session, session_id: int, elapsed_seconds: Optional[int]) -> dict:
+def consolidar_sesion(
+    db: Session,
+    session_id: int,
+    elapsed_seconds: Optional[int],
+    user_id: Optional[int] = None,
+) -> dict:
     def build_session_data(gs):
         data = {
             "type": "iq_practice",
@@ -153,6 +161,7 @@ def consolidar_sesion(db: Session, session_id: int, elapsed_seconds: Optional[in
         "IQ",
         build_session_data,
         build_practice_fields,
+        user_id=user_id,
     )
 
     return {

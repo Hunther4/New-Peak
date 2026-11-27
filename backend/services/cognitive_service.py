@@ -42,7 +42,7 @@ def procesar_fin_sesion_cognitiva(trials: List[CognitiveTrial], nivel_n_actual: 
     }
 
 
-def iniciar_sesion(db: DBSession, skill_id: int) -> CognitiveSession:
+def iniciar_sesion(db: DBSession, skill_id: int, user_id: int) -> CognitiveSession:
     # Fetch skill
     skill = db.get(CognitiveSkill, skill_id)
     if not skill:
@@ -52,6 +52,7 @@ def iniciar_sesion(db: DBSession, skill_id: int) -> CognitiveSession:
     last_session = db.exec(
         select(CognitiveSession)
         .where(CognitiveSession.cognitive_skill_id == skill_id)
+        .where(CognitiveSession.user_id == user_id)
         .where(CognitiveSession.fecha_fin != None)  # noqa: E711
         .order_by(CognitiveSession.fecha_fin.desc())
     ).first()
@@ -63,14 +64,14 @@ def iniciar_sesion(db: DBSession, skill_id: int) -> CognitiveSession:
     )
 
     # Create session
-    session = CognitiveSession(cognitive_skill_id=skill_id, nivel_n_alcanzado=nivel_inicial)
+    session = CognitiveSession(user_id=user_id, cognitive_skill_id=skill_id, nivel_n_alcanzado=nivel_inicial)
     db.add(session)
     db.commit()
     db.refresh(session)
     return session
 
 
-def consolidar_sesion(db: DBSession, session_id: int, elapsed_seconds: Optional[int]) -> dict:
+def consolidar_sesion(db: DBSession, session_id: int, elapsed_seconds: Optional[int], user_id: int) -> dict:
     # Fetch cognitive session
     cognitive_session = db.get(CognitiveSession, session_id)
     if not cognitive_session:
@@ -107,6 +108,7 @@ def consolidar_sesion(db: DBSession, session_id: int, elapsed_seconds: Optional[
         duration_minutes = max(10, round(len(trials) * 3 / 60))
 
     practice_session = PracticeSession(
+        user_id=user_id,
         skill_id=skill.id,
         what_i_practiced=f"Dual N-Back — N {cognitive_session.nivel_n_alcanzado}, {len(trials)} trials",
         micro_error_found=f"Precisión: {cognitive_session.tasa_precision:.0%}, RT: {cognitive_session.tiempo_reaccion_promedio_ms:.0f}ms",

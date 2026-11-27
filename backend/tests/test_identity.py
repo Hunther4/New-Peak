@@ -241,7 +241,9 @@ def test_devices_second_device_with_live_session(client, session):
     assert len(session.exec(select(UserDevice)).all()) == 2
 
 
-def test_devices_without_session_refused(client, session):
+def test_devices_without_session_refused(client, session, monkeypatch):
+    monkeypatch.delenv("DISABLE_AUTH", raising=False)
+    monkeypatch.delenv("PEAK_BETA_MODE", raising=False)
     user = User(email="anon@example.com")
     session.add(user)
     session.commit()

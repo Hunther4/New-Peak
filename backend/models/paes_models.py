@@ -2,6 +2,7 @@ import json
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 
+from sqlalchemy import UniqueConstraint
 from sqlmodel import Field, Relationship, SQLModel
 
 
@@ -114,9 +115,10 @@ class PaesQuestion(SQLModel, table=True):
 
 class PaesLearningState(SQLModel, table=True):
     __tablename__ = "paes_learning_states"
+    __table_args__ = (UniqueConstraint("user_id", "subtopic_id", name="uq_paes_learning_user_subtopic"),)
 
     id: str = Field(primary_key=True)
-    user_id: int = Field(index=True)
+    user_id: int = Field(foreign_key="users.id", ondelete="CASCADE", index=True)
     subtopic_id: str = Field(foreign_key="paes_subtopics.id", index=True)
     mastery_score: float = Field(default=0.10)
     confidence_score: float = Field(default=0.10)
@@ -132,9 +134,10 @@ class PaesLearningState(SQLModel, table=True):
 
 class PaesAssessmentState(SQLModel, table=True):
     __tablename__ = "paes_assessment_states"
+    __table_args__ = (UniqueConstraint("user_id", "subject_id", name="uq_paes_assessment_user_subject"),)
 
     id: str = Field(primary_key=True)
-    user_id: int = Field(index=True)
+    user_id: int = Field(foreign_key="users.id", ondelete="CASCADE", index=True)
     subject_id: str = Field(foreign_key="paes_subjects.id", index=True)
     theta: float = Field(default=0.0)
     theta_se: float = Field(default=1.0)
@@ -150,7 +153,7 @@ class PaesStudySession(SQLModel, table=True):
     __tablename__ = "paes_study_sessions"
 
     id: str = Field(primary_key=True)
-    user_id: int = Field(index=True)
+    user_id: int = Field(foreign_key="users.id", ondelete="CASCADE", index=True)
     session_mode: str = Field(default="PRACTICE")  # PRACTICE, LEARN, EXAM, DIAGNOSTIC
     subject_id: Optional[str] = Field(default=None)
     subtopic_id: Optional[str] = Field(default=None)
@@ -174,7 +177,7 @@ class PaesQuestionAttempt(SQLModel, table=True):
     id: str = Field(primary_key=True)
     session_id: str = Field(foreign_key="paes_study_sessions.id", index=True)
     question_id: str = Field(foreign_key="paes_questions.id", index=True)
-    user_id: int = Field(index=True)
+    user_id: int = Field(foreign_key="users.id", ondelete="CASCADE", index=True)
     selected_option: str  # A, B, C, D
     is_correct: bool
     time_spent_seconds: int = Field(default=30)
@@ -190,6 +193,7 @@ class PaesSocraticStep(SQLModel, table=True):
     __tablename__ = "paes_socratic_steps"
 
     id: str = Field(primary_key=True)
+    user_id: int = Field(foreign_key="users.id", ondelete="CASCADE", index=True)
     session_id: str = Field(index=True)
     question_id: str = Field(index=True)
     tutor_level: int = Field(default=1)  # 1 to 6
@@ -209,6 +213,6 @@ class PaesWeeklyRoutine(SQLModel, table=True):
     __tablename__ = "paes_weekly_routines"
 
     id: str = Field(primary_key=True)
-    user_id: int = Field(index=True, unique=True)
+    user_id: int = Field(foreign_key="users.id", ondelete="CASCADE", index=True, unique=True)
     routine_json: str = Field(default="{}")  # JSON object: {"monday": "M1", ...}
     updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))

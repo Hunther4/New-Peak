@@ -12,11 +12,11 @@ const IQPracticeGame = lazy(() => import("../components/IQPracticeGame"))
 
 // Game route map — adding a new game = 1 line here + 1 component file
 const GAME_COMPONENTS = {
-  memory_number: { load: () => MemoryGame, needsSkillId: true },
-  problem_set: { load: () => MathThinkingGame, needsSkillId: true },
-  math_thinking: { load: () => MathThinkingGame, needsSkillId: true },
-  dual_n_back: { load: () => DualNBackGame, needsSkillId: false },
-  iq_practice: { load: () => IQPracticeGame, needsSkillId: true },
+  memory_number: { Component: MemoryGame, needsSkillId: true },
+  problem_set: { Component: MathThinkingGame, needsSkillId: true },
+  math_thinking: { Component: MathThinkingGame, needsSkillId: true },
+  dual_n_back: { Component: DualNBackGame, needsSkillId: false },
+  iq_practice: { Component: IQPracticeGame, needsSkillId: true },
 }
 
 function GameLoading() {
@@ -56,12 +56,16 @@ export default function Practice() {
         (s) => s.skill_type === gameType || s.slug === gameType?.replace(/_/g, "-")
       )?.id || null)
 
-  // Invalid game type → redirect to dashboard
+  const missingSkillId = Boolean(
+    route?.needsSkillId && !resolvedSkillId && skills && skills.length > 0
+  )
+
+  // Invalid game type or missing required skillId → redirect to dashboard
   useEffect(() => {
-    if (!route) {
+    if (!route || missingSkillId) {
       navigate("/", { replace: true })
     }
-  }, [route, navigate])
+  }, [route, missingSkillId, navigate])
 
   // Track first interaction inside the game area (click/touch/keypress)
   useEffect(() => {
@@ -89,22 +93,14 @@ export default function Practice() {
     navigate("/")
   }, [fetchSummary, fetchTimeline, navigate])
 
-  if (!route) return null
+  if (!route || missingSkillId) return null
 
-  const { needsSkillId } = route
-
-  // If game needs skillId and skills are loaded but no matching skill found → redirect
-  if (needsSkillId && !resolvedSkillId && skills && skills.length > 0) {
-    navigate("/", { replace: true })
-    return null
-  }
+  const { needsSkillId, Component: GameComponent } = route
 
   // If game needs skillId and still waiting for skills to fetch → show GameLoading
   if (needsSkillId && !resolvedSkillId) {
     return <GameLoading />
   }
-
-  const GameComponent = route.load()
 
   return (
     <div ref={gameAreaRef}>

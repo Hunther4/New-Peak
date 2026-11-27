@@ -12,7 +12,7 @@ const VARIANTS = {
   danger:
     "bg-red-500/10 text-red-300 border border-red-500/25 hover:bg-red-500/20 hover:text-red-200",
   subtle:
-    "bg-transparent text-neutral-500 hover:text-neutral-300 hover:bg-white/[0.04]",
+    "bg-transparent text-neutral-400 hover:text-neutral-300 hover:bg-white/[0.04]",
 }
 
 const SIZES = {
@@ -31,7 +31,7 @@ const Button = memo(function Button({
 }) {
   return (
     <button
-      className={`inline-flex items-center justify-center gap-2 font-semibold transition-all duration-200 disabled:opacity-40 disabled:pointer-events-none ${VARIANTS[variant]} ${SIZES[size]} ${className}`}
+      className={`inline-flex items-center justify-center gap-2 font-semibold transition-colors duration-200 disabled:opacity-40 disabled:pointer-events-none ${VARIANTS[variant]} ${SIZES[size]} ${className}`}
       disabled={disabled}
       {...props}
     >

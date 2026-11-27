@@ -21,8 +21,8 @@ class CoachingResponse(BaseModel):
     coaching_message: str
 
 
-def iniciar_sesion(db: Session, skill_id: int) -> MemoryNumberSession:
-    return iniciar_sesion_base(db, MemoryNumberSession, skill_id)
+def iniciar_sesion(db: Session, skill_id: int, user_id: int) -> MemoryNumberSession:
+    return iniciar_sesion_base(db, MemoryNumberSession, skill_id, user_id)
 
 
 def crear_round(db: Session, session_id: int) -> tuple[MemoryNumberRound, tuple]:
@@ -40,6 +40,7 @@ def crear_round(db: Session, session_id: int) -> tuple[MemoryNumberRound, tuple]
     )
 
     round_obj = MemoryNumberRound(
+        user_id=game_session.user_id,
         game_session_id=session_id,
         phase=game_session.phase,
         span=game_session.current_span,
@@ -68,6 +69,7 @@ def enviar_intento(db: Session, round_id: int, submitted_numbers: List[int]) -> 
     evaluation = evaluate_attempt(expected, submitted_numbers)
 
     attempt = MemoryNumberAttempt(
+        user_id=round_obj.user_id,
         round_id=round_id,
         submitted_numbers_json=json.dumps(submitted_numbers),
         correct=evaluation["correct"],
@@ -89,6 +91,7 @@ def enviar_intento(db: Session, round_id: int, submitted_numbers: List[int]) -> 
             round_id=round_id,
             attempt_id=attempt.id,
             is_correct=False,
+            user_id=game_session.user_id,
             user_answer=submitted_numbers,
             correct_answer=expected,
             level=game_session.current_span,
@@ -140,7 +143,12 @@ def enviar_intento(db: Session, round_id: int, submitted_numbers: List[int]) -> 
     }
 
 
-def consolidar_sesion(db: Session, session_id: int, elapsed_seconds: Optional[int]) -> dict:
+def consolidar_sesion(
+    db: Session,
+    session_id: int,
+    elapsed_seconds: Optional[int],
+    user_id: Optional[int] = None,
+) -> dict:
     # Memory-specific analysis (read-only, before consolidation)
     game_session = db.get(MemoryNumberSession, session_id)
     if not game_session:
@@ -212,6 +220,7 @@ def consolidar_sesion(db: Session, session_id: int, elapsed_seconds: Optional[in
         "Memory",
         build_session_data,
         build_practice_fields,
+        user_id=user_id,
     )
 
     return {
@@ -275,16 +284,28 @@ def _coaching_fallback(weak_spans: list) -> str:
     return "¡Buen trabajo! Tu memoria de trabajo está funcionando bien. Sigue desafiándote con niveles más altos."
 
 
-def log_round_strategy(db: Session, round_id: int, strategy_used: str) -> dict:
+def log_round_strategy(
+    db: Session,
+    round_id: int,
+    strategy_used: str,
+    user_id: Optional[int] = None,
+) -> dict:
     """Insert a MemoryStrategyLog row for a completed round attempt."""
     round_obj = db.get(MemoryNumberRound, round_id)
     if not round_obj:
         raise ValueError("Round not found")
 
+    if user_id is None:
+        game_session = db.get(MemoryNumberSession, round_obj.game_session_id)
+        if not game_session:
+            raise ValueError("Game session not found")
+        user_id = game_session.user_id
+
     attempts = db.exec(select(MemoryNumberAttempt).where(MemoryNumberAttempt.round_id == round_id)).all()
     effective = any(a.correct and a.correct_positions == a.total_positions for a in attempts)
 
     log = MemoryStrategyLog(
+        user_id=user_id,
         game_session_id=round_obj.game_session_id,
         round_id=round_id,
         strategy_used=strategy_used,
@@ -303,6 +324,7 @@ def save_session_meta(
     strategy_type: str,
     self_reported_difficulty: Optional[int],
     notes: Optional[str],
+    user_id: Optional[int] = None,
 ) -> dict:
     """Insert a MemorySessionMeta row for a finalized game session."""
     game_session = db.get(MemoryNumberSession, session_id)
@@ -311,7 +333,11 @@ def save_session_meta(
     if self_reported_difficulty is not None and not (1 <= self_reported_difficulty <= 5):
         raise ValueError("difficulty must be 1-5")
 
+    if user_id is None:
+        user_id = game_session.user_id
+
     meta = MemorySessionMeta(
+        user_id=user_id,
         game_session_id=session_id,
         strategy_type=strategy_type,
         self_reported_difficulty=self_reported_difficulty,

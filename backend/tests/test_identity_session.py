@@ -584,7 +584,9 @@ def test_absolute_expiry_wins_over_refreshed_sliding(client, session, monkeypatc
 # --- ID-09: devices add / rotate / revoke --------------------------------------
 
 
-def test_devices_added_with_session_then_401_without(client, session):
+def test_devices_added_with_session_then_401_without(client, session, monkeypatch):
+    monkeypatch.delenv("DISABLE_AUTH", raising=False)
+    monkeypatch.delenv("PEAK_BETA_MODE", raising=False)
     user, device, privkey = _enrolled(client, session)
     token = _login(client, "session@example.com", device.id, privkey)
 

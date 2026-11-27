@@ -16,7 +16,9 @@ import json
 from unittest.mock import patch
 
 import pytest
+from sqlmodel import select
 
+from models import User
 from models.models import (
     MathThinkingRound,
     MathThinkingSession,
@@ -55,9 +57,20 @@ def mock_math_thinking_ai():
 # =============================================================================
 
 
+def _get_or_create_user(db, email="math-service-test@example.com"):
+    user = db.exec(select(User).where(User.email == email)).first()
+    if not user:
+        user = User(email=email)
+        db.add(user)
+        db.commit()
+        db.refresh(user)
+    return user
+
+
 def _create_mt_session(db, skill_id):
     """Create a fresh MathThinkingSession and return it."""
-    mt = MathThinkingSession(skill_id=skill_id)
+    user = _get_or_create_user(db)
+    mt = MathThinkingSession(skill_id=skill_id, user_id=user.id)
     db.add(mt)
     db.commit()
     db.refresh(mt)
@@ -67,6 +80,7 @@ def _create_mt_session(db, skill_id):
 def _create_mt_round(db, mt_session, correct_answer=8.0):
     """Create a round with a known correct_answer for deterministic tests."""
     rnd = MathThinkingRound(
+        user_id=mt_session.user_id,
         session_id=mt_session.id,
         level=mt_session.level,
         problem_text="¿Cuánto es 5 + 3?",
@@ -89,12 +103,14 @@ class TestIniciarSesion:
 
     def test_iniciar_sesion_creates_session(self, session, skill_factory):
         """Verify session created with correct defaults."""
+        user = _get_or_create_user(session)
         skill = skill_factory(skill_type="problem_set")
 
-        mt = math_thinking_service.iniciar_sesion(session, skill.id)
+        mt = math_thinking_service.iniciar_sesion(session, skill.id, user.id)
 
         assert mt.id is not None
         assert mt.skill_id == skill.id
+        assert mt.user_id == user.id
         assert mt.level == 1
         assert mt.best_level == 1
         assert mt.is_active is True
@@ -106,7 +122,7 @@ class TestIniciarSesion:
     def test_iniciar_sesion_invalid_skill(self, session):
         """Raises ValueError for bad skill_id."""
         with pytest.raises(ValueError, match="Skill not found"):
-            math_thinking_service.iniciar_sesion(session, 99999)
+            math_thinking_service.iniciar_sesion(session, 99999, 1)
 
 
 # =============================================================================
@@ -119,8 +135,9 @@ class TestCrearRound:
 
     def test_crear_round_generates_problem(self, session, skill_factory):
         """Verify round created with AI-generated problem and session total incremented."""
+        user = _get_or_create_user(session)
         skill = skill_factory(skill_type="problem_set")
-        mt = math_thinking_service.iniciar_sesion(session, skill.id)
+        mt = math_thinking_service.iniciar_sesion(session, skill.id, user.id)
 
         round_obj, problem = math_thinking_service.crear_round(session, mt.id)
 

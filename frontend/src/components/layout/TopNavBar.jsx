@@ -30,9 +30,9 @@ export default function TopNavBar() {
     <header className="sticky top-0 z-30 w-full border-b border-white/[0.07] bg-[#101013]/90 backdrop-blur-lg">
       <div className="w-full max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 h-14 flex items-center justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="text-sm font-semibold tracking-tight text-white truncate">
+          <span className="block text-sm font-semibold tracking-tight text-white truncate">
             {routeMeta.title}
-          </h1>
+          </span>
         </div>
 
         <div className="flex items-center gap-2">
@@ -41,7 +41,7 @@ export default function TopNavBar() {
               className="flex items-center gap-1.5 px-2.5 h-9 rounded-lg bg-white/[0.04] border border-white/[0.08] text-neutral-300 text-xs font-medium"
               title={`${streak} días consecutivos`}
             >
-              <StreakIcon size={15} strokeWidth={1.5} className="text-amber-400" />
+              <StreakIcon size={15} strokeWidth={1.5} className="text-amber-400" aria-hidden="true" />
               <span className="font-mono font-semibold text-neutral-200">{streak}</span>
               <span className="hidden sm:inline text-neutral-400">días</span>
             </div>
@@ -52,7 +52,7 @@ export default function TopNavBar() {
               className="flex items-center gap-1.5 px-2.5 h-9 rounded-lg bg-white/[0.04] border border-white/[0.08] text-neutral-300 text-xs font-medium"
               title={`Escala DEMRE 100–1000 · ${activeSubject}`}
             >
-              <SubjectIcon size={15} strokeWidth={1.5} className="text-[#2fc2c2]" />
+              <SubjectIcon size={15} strokeWidth={1.5} className="text-[#2fc2c2]" aria-hidden="true" />
               <span className="font-mono font-semibold">{activeSubject}</span>
             </div>
           )}

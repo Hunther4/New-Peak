@@ -10,9 +10,18 @@ from unittest.mock import ANY, patch
 
 import pytest
 
+from models import User
 from models.models import MemoryNumberSession
 from models.models import Session as PracticeSession
 from services.game_base import consolidar_sesion_base, iniciar_sesion_base
+
+
+def _create_user(db, email="game-base-test@example.com"):
+    user = User(email=email)
+    db.add(user)
+    db.commit()
+    db.refresh(user)
+    return user
 
 # =============================================================================
 # iniciar_sesion_base
@@ -24,32 +33,36 @@ class TestIniciarSesionBase:
 
     def test_iniciar_sesion_base_creates_session(self, session, skill_factory):
         """Verify session created with correct FK."""
+        user = _create_user(session)
         skill = skill_factory(skill_type="memory_number")
 
-        result = iniciar_sesion_base(session, MemoryNumberSession, skill.id)
+        result = iniciar_sesion_base(session, MemoryNumberSession, skill.id, user.id)
 
         assert result.id is not None
         assert result.skill_id == skill.id
+        assert result.user_id == user.id
         assert result.is_active is True
 
     def test_iniciar_sesion_base_invalid_skill(self, session):
         """Raises ValueError for bad skill_id."""
         with pytest.raises(ValueError, match="Skill not found"):
-            iniciar_sesion_base(session, MemoryNumberSession, 99999)
+            iniciar_sesion_base(session, MemoryNumberSession, 99999, 1)
 
     def test_iniciar_sesion_base_returns_correct_model(self, session, skill_factory):
         """Returns an instance of the passed SessionModel."""
+        user = _create_user(session)
         skill = skill_factory(skill_type="memory_number")
 
-        result = iniciar_sesion_base(session, MemoryNumberSession, skill.id)
+        result = iniciar_sesion_base(session, MemoryNumberSession, skill.id, user.id)
 
         assert isinstance(result, MemoryNumberSession)
 
     def test_iniciar_sesion_base_commits_to_db(self, session, skill_factory):
         """Session is persisted in the database."""
+        user = _create_user(session)
         skill = skill_factory(skill_type="memory_number")
 
-        result = iniciar_sesion_base(session, MemoryNumberSession, skill.id)
+        result = iniciar_sesion_base(session, MemoryNumberSession, skill.id, user.id)
 
         # Re-fetch from DB
         fetched = session.get(MemoryNumberSession, result.id)
@@ -83,8 +96,9 @@ class TestConsolidarSesionBase:
 
     def test_consolidar_sesion_base_minimum_rounds(self, session, skill_factory):
         """Raises ValueError if < min_rounds (default 3)."""
+        user = _create_user(session)
         skill = skill_factory(skill_type="memory_number")
-        game_session = MemoryNumberSession(skill_id=skill.id)
+        game_session = MemoryNumberSession(skill_id=skill.id, user_id=user.id)
         game_session.total_rounds = 2
         session.add(game_session)
         session.commit()
@@ -102,8 +116,9 @@ class TestConsolidarSesionBase:
 
     def test_consolidar_sesion_base_custom_min_rounds(self, session, skill_factory):
         """Raises ValueError with custom min_rounds_message."""
+        user = _create_user(session)
         skill = skill_factory(skill_type="memory_number")
-        game_session = MemoryNumberSession(skill_id=skill.id)
+        game_session = MemoryNumberSession(skill_id=skill.id, user_id=user.id)
         game_session.total_rounds = 1
         session.add(game_session)
         session.commit()
@@ -136,8 +151,9 @@ class TestConsolidarSesionBase:
 
     def test_consolidar_sesion_base_already_consolidated(self, session, skill_factory):
         """Raises ValueError if session is not active."""
+        user = _create_user(session)
         skill = skill_factory(skill_type="memory_number")
-        game_session = MemoryNumberSession(skill_id=skill.id, is_active=False)
+        game_session = MemoryNumberSession(skill_id=skill.id, user_id=user.id, is_active=False)
         game_session.total_rounds = 5
         session.add(game_session)
         session.commit()
@@ -159,8 +175,9 @@ class TestConsolidarSesionBase:
         skill_factory,
     ):
         """Verify PracticeSession created and game session linked."""
+        user = _create_user(session)
         skill = skill_factory(skill_type="memory_number")
-        game_session = MemoryNumberSession(skill_id=skill.id)
+        game_session = MemoryNumberSession(skill_id=skill.id, user_id=user.id)
         game_session.total_rounds = 4
         session.add(game_session)
         session.commit()
@@ -194,8 +211,9 @@ class TestConsolidarSesionBase:
         skill_factory,
     ):
         """Elapsed seconds not included when None."""
+        user = _create_user(session)
         skill = skill_factory(skill_type="memory_number")
-        game_session = MemoryNumberSession(skill_id=skill.id)
+        game_session = MemoryNumberSession(skill_id=skill.id, user_id=user.id)
         game_session.total_rounds = 3
         session.add(game_session)
         session.commit()
@@ -219,8 +237,9 @@ class TestConsolidarSesionBase:
         skill_factory,
     ):
         """Verify staircase is applied during consolidation."""
+        user = _create_user(session)
         skill = skill_factory(skill_type="memory_number")
-        game_session = MemoryNumberSession(skill_id=skill.id)
+        game_session = MemoryNumberSession(skill_id=skill.id, user_id=user.id)
         game_session.total_rounds = 4
         # Set consecutive values so determine_session_success returns bool
         game_session.consecutive_correct = 2
@@ -245,4 +264,5 @@ class TestConsolidarSesionBase:
                 True,
                 trigger="session_consolidation",
                 session_id=practice_session.id,
+                user_id=user.id,
             )

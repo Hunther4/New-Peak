@@ -4,9 +4,38 @@ Tests para api/routes/mental.py
 Endpoints de MentalReps y Challenges — probados contra TestClient con DB en memoria.
 """
 
+from datetime import datetime, timezone
 from unittest.mock import patch
 
+import pytest
+
 from core.mental import ChallengeResult, MentalRepResult
+
+
+@pytest.fixture(name="client")
+def client_fixture(enrolled_user):
+    return enrolled_user.client
+
+
+def _create_practice_session(session, skill_id: int, user_id: int):
+    from models.models import Session as PracticeSession
+
+    ps = PracticeSession(
+        user_id=user_id,
+        skill_id=skill_id,
+        entry_mode="quick",
+        duration_minutes=15,
+        difficulty=3,
+        what_i_practiced="test practice session with enough detail",
+        micro_error_found="test micro error found",
+        correction_applied="some correction",
+        ai_fields_status="pending",
+        created_at=datetime.now(timezone.utc),
+    )
+    session.add(ps)
+    session.commit()
+    session.refresh(ps)
+    return ps
 
 
 def test_get_reps_empty(client, auth_headers):
@@ -16,7 +45,7 @@ def test_get_reps_empty(client, auth_headers):
     assert resp.json() == []
 
 
-def test_get_reps_with_data(client, auth_headers, session, skill_factory):
+def test_get_reps_with_data(client, auth_headers, session, skill_factory, enrolled_user):
     """GET /api/mental/reps retorna reps cuando existen."""
     from datetime import datetime, timezone
 
@@ -25,6 +54,7 @@ def test_get_reps_with_data(client, auth_headers, session, skill_factory):
     skill = skill_factory()
     for i in range(3):
         db_rep = MentalRep(
+            user_id=enrolled_user.user_id,
             skill_id=skill.id,
             description=f"Mental rep {i}",
             version=i + 1,
@@ -48,7 +78,7 @@ def test_get_challenges_empty(client, auth_headers):
     assert resp.json() == []
 
 
-def test_get_challenges_completed_true(client, auth_headers, session, skill_factory):
+def test_get_challenges_completed_true(client, auth_headers, session, skill_factory, enrolled_user):
     """Filtrar challenges por completed=true solo retorna los completados."""
     from datetime import datetime, timezone
 
@@ -57,6 +87,7 @@ def test_get_challenges_completed_true(client, auth_headers, session, skill_fact
     skill = skill_factory()
     for i in range(3):
         c = Challenge(
+            user_id=enrolled_user.user_id,
             skill_id=skill.id,
             description=f"Challenge {i}",
             difficulty_target=3,
@@ -76,7 +107,7 @@ def test_get_challenges_completed_true(client, auth_headers, session, skill_fact
     assert data[0]["completed"] is True
 
 
-def test_get_challenges_completed_false(client, auth_headers, session, skill_factory):
+def test_get_challenges_completed_false(client, auth_headers, session, skill_factory, enrolled_user):
     """Filtrar challenges por completed=false retorna los pendientes."""
     from datetime import datetime, timezone
 
@@ -85,6 +116,7 @@ def test_get_challenges_completed_false(client, auth_headers, session, skill_fac
     skill = skill_factory()
     for i in range(3):
         c = Challenge(
+            user_id=enrolled_user.user_id,
             skill_id=skill.id,
             description=f"Challenge {i}",
             difficulty_target=3,
@@ -104,7 +136,7 @@ def test_get_challenges_completed_false(client, auth_headers, session, skill_fac
     assert all(c["completed"] is False for c in data)
 
 
-def test_get_challenges_no_filter(client, auth_headers, session, skill_factory):
+def test_get_challenges_no_filter(client, auth_headers, session, skill_factory, enrolled_user):
     """Sin filtro completed, retorna todos los challenges."""
     from datetime import datetime, timezone
 
@@ -113,6 +145,7 @@ def test_get_challenges_no_filter(client, auth_headers, session, skill_factory):
     skill = skill_factory()
     for i in range(3):
         c = Challenge(
+            user_id=enrolled_user.user_id,
             skill_id=skill.id,
             description=f"Challenge {i}",
             difficulty_target=3,
@@ -176,10 +209,10 @@ def test_generate_challenge_no_sessions(mock_gen, client, auth_headers, skill_fa
 
 
 @patch("api.routes.mental.generate_challenge")
-def test_generate_challenge_success(mock_gen, client, auth_headers, skill_factory, session_factory):
+def test_generate_challenge_success(mock_gen, client, auth_headers, session, skill_factory, enrolled_user):
     """POST /challenges/generate retorna desafío generado."""
     skill = skill_factory()
-    session_factory(skill_id=skill.id)
+    _create_practice_session(session, skill.id, enrolled_user.user_id)
     mock_result = ChallengeResult(
         description="Practica compás 14-16 a 80bpm", difficulty_target=3, rationale="Para mejorar precisión"
     )
@@ -194,7 +227,7 @@ def test_generate_challenge_success(mock_gen, client, auth_headers, skill_factor
     assert data["difficulty_target"] == 3
 
 
-def test_get_rep_by_id(client, auth_headers, session, skill_factory):
+def test_get_rep_by_id(client, auth_headers, session, skill_factory, enrolled_user):
     """GET /reps/{id} retorna la rep si existe."""
     from datetime import datetime, timezone
 
@@ -202,6 +235,7 @@ def test_get_rep_by_id(client, auth_headers, session, skill_factory):
 
     skill = skill_factory()
     rep = MentalRep(
+        user_id=enrolled_user.user_id,
         skill_id=skill.id,
         description="Specific rep",
         version=1,
@@ -223,7 +257,7 @@ def test_get_rep_not_found(client, auth_headers):
     assert resp.status_code == 404
 
 
-def test_get_challenge_by_id(client, auth_headers, session, skill_factory):
+def test_get_challenge_by_id(client, auth_headers, session, skill_factory, enrolled_user):
     """GET /challenges/{id} retorna el challenge si existe."""
     from datetime import datetime, timezone
 
@@ -231,6 +265,7 @@ def test_get_challenge_by_id(client, auth_headers, session, skill_factory):
 
     skill = skill_factory()
     challenge = Challenge(
+        user_id=enrolled_user.user_id,
         skill_id=skill.id,
         description="Specific challenge",
         difficulty_target=4,
@@ -258,7 +293,7 @@ def test_complete_challenge_not_found(client, auth_headers):
     assert resp.status_code == 404
 
 
-def test_complete_challenge_success(client, auth_headers, session, skill_factory):
+def test_complete_challenge_success(client, auth_headers, session, skill_factory, enrolled_user):
     """PATCH /challenges/{id}/complete marca un challenge como completado."""
     from datetime import datetime, timezone
 
@@ -266,6 +301,7 @@ def test_complete_challenge_success(client, auth_headers, session, skill_factory
 
     skill = skill_factory()
     challenge = Challenge(
+        user_id=enrolled_user.user_id,
         skill_id=skill.id,
         description="Test challenge",
         difficulty_target=3,
@@ -298,7 +334,7 @@ def test_accept_mental_rep_requires_skill_id(client, auth_headers):
     assert "skill_id" in resp.json()["detail"]
 
 
-def test_accept_mental_rep_success_returns_201(client, auth_headers, session, skill_factory):
+def test_accept_mental_rep_success_returns_201(client, auth_headers, session, skill_factory, enrolled_user):
     """POST /reps/{id}/accept crea una nueva rep y retorna 201."""
     from datetime import datetime, timezone
 
@@ -307,6 +343,7 @@ def test_accept_mental_rep_success_returns_201(client, auth_headers, session, sk
     skill = skill_factory()
     # First, create an existing rep to have a valid rep_id > 0
     existing = MentalRep(
+        user_id=enrolled_user.user_id,
         skill_id=skill.id,
         description="Existing rep",
         version=1,
@@ -334,7 +371,7 @@ def test_next_challenge_no_skill(client, auth_headers):
     assert resp.status_code == 404
 
 
-def test_next_challenge_success(client, auth_headers, session, skill_factory):
+def test_next_challenge_success(client, auth_headers, session, skill_factory, enrolled_user):
     """GET /challenges/next/{skill_id} retorna el próximo challenge pendiente."""
     from datetime import datetime, timezone
 
@@ -343,6 +380,7 @@ def test_next_challenge_success(client, auth_headers, session, skill_factory):
     skill = skill_factory()
     # Create a completed challenge (should be ignored)
     done = Challenge(
+        user_id=enrolled_user.user_id,
         skill_id=skill.id,
         description="Already done",
         difficulty_target=3,
@@ -351,6 +389,7 @@ def test_next_challenge_success(client, auth_headers, session, skill_factory):
     )
     # Create a pending challenge (should be returned)
     pending = Challenge(
+        user_id=enrolled_user.user_id,
         skill_id=skill.id,
         description="Next up",
         difficulty_target=4,
@@ -371,11 +410,11 @@ def test_next_challenge_success(client, auth_headers, session, skill_factory):
 
 @patch("api.routes.mental.generate_challenge")
 def test_generate_challenge_difficulty_override_too_high(
-    mock_gen, client, auth_headers, skill_factory, session_factory
+    mock_gen, client, auth_headers, session, skill_factory, enrolled_user
 ):
     """POST /challenges/generate con difficulty_override > 5 retorna 422."""
     skill = skill_factory()
-    session_factory(skill_id=skill.id)
+    _create_practice_session(session, skill.id, enrolled_user.user_id)
     resp = client.post(
         "/api/mental/challenges/generate",
         json={"skill_id": skill.id, "difficulty_override": 6},
@@ -386,11 +425,11 @@ def test_generate_challenge_difficulty_override_too_high(
 
 @patch("api.routes.mental.generate_challenge")
 def test_generate_challenge_difficulty_override_below_one(
-    mock_gen, client, auth_headers, skill_factory, session_factory
+    mock_gen, client, auth_headers, session, skill_factory, enrolled_user
 ):
     """POST /challenges/generate con difficulty_override < 1 retorna 422."""
     skill = skill_factory()
-    session_factory(skill_id=skill.id)
+    _create_practice_session(session, skill.id, enrolled_user.user_id)
     resp = client.post(
         "/api/mental/challenges/generate",
         json={"skill_id": skill.id, "difficulty_override": 0},
@@ -400,10 +439,10 @@ def test_generate_challenge_difficulty_override_below_one(
 
 
 @patch("api.routes.mental.generate_challenge")
-def test_generate_challenge_ai_fails(mock_gen, client, auth_headers, skill_factory, session_factory):
+def test_generate_challenge_ai_fails(mock_gen, client, auth_headers, session, skill_factory, enrolled_user):
     """POST /challenges/generate retorna mensaje cuando IA falla."""
     skill = skill_factory()
-    session_factory(skill_id=skill.id)
+    _create_practice_session(session, skill.id, enrolled_user.user_id)
     mock_gen.return_value = None
 
     resp = client.post("/api/mental/challenges/generate", json={"skill_id": skill.id}, headers=auth_headers)

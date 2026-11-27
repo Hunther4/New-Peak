@@ -11,7 +11,6 @@ from models.paes_models import (
     PaesCompetency,
     PaesCurriculumVersion,
     PaesEjeTematico,
-    PaesLearningState,
     PaesSubject,
     PaesSubtopic,
     PaesTopic,
@@ -378,7 +377,7 @@ def seed_multidisciplinary(session_arg: Session = None):
                 session.add(t)
                 logger.info("Topic added: %s", t.name)
 
-        # 6. Subtopics & initial learning state for user 1
+        # 6. Subtopics (learning states are created per-user on enrollment/first practice)
         for sub_data in MULTIDISCIPLINARY_DATA["subtopics"]:
             st = session.get(PaesSubtopic, sub_data["id"])
             if not st:
@@ -392,26 +391,6 @@ def seed_multidisciplinary(session_arg: Session = None):
                 )
                 session.add(st)
                 logger.info("Subtopic added: %s (%s)", st.slug, st.name)
-
-            # Ensure initial learning state
-            state = session.exec(
-                select(PaesLearningState).where(
-                    PaesLearningState.user_id == 1,
-                    PaesLearningState.subtopic_id == sub_data["id"],
-                )
-            ).first()
-            if not state:
-                state = PaesLearningState(
-                    id=f"st-1-{sub_data['id']}",
-                    user_id=1,
-                    subtopic_id=sub_data["id"],
-                    mastery_score=0.0,
-                    confidence_score=0.0,
-                    total_attempts=0,
-                    total_correct=0,
-                    leitner_box=1,
-                )
-                session.add(state)
 
         session.commit()
         logger.info("Multidisciplinary curriculum seeded successfully!")

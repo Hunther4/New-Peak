@@ -9,7 +9,9 @@ import json
 from unittest.mock import patch
 
 import pytest
+from sqlmodel import select
 
+from models import User
 from models.models import IQPracticeRound, IQPracticeSession
 from models.models import Session as PracticeSession
 from services import iq_practice_service
@@ -54,9 +56,20 @@ def mock_iq_practice_ai():
 # =============================================================================
 
 
+def _get_or_create_user(db, email="iq-service-test@example.com"):
+    user = db.exec(select(User).where(User.email == email)).first()
+    if not user:
+        user = User(email=email)
+        db.add(user)
+        db.commit()
+        db.refresh(user)
+    return user
+
+
 def _create_iq_session(db, skill_id):
     """Create a fresh IQPracticeSession and return it."""
-    iq = IQPracticeSession(skill_id=skill_id)
+    user = _get_or_create_user(db)
+    iq = IQPracticeSession(skill_id=skill_id, user_id=user.id)
     db.add(iq)
     db.commit()
     db.refresh(iq)
@@ -66,6 +79,7 @@ def _create_iq_session(db, skill_id):
 def _create_iq_round(db, iq_session, correct_answer="10"):
     """Create an IQ round with known values."""
     rnd = IQPracticeRound(
+        user_id=iq_session.user_id,
         session_id=iq_session.id,
         level=iq_session.level,
         puzzle_type="number_sequence",
@@ -90,12 +104,14 @@ class TestIniciarSesion:
 
     def test_iniciar_sesion_creates_session(self, session, skill_factory):
         """Verify session created with correct defaults."""
+        user = _get_or_create_user(session)
         skill = skill_factory(skill_type="iq_practice")
 
-        iq = iq_practice_service.iniciar_sesion(session, skill.id)
+        iq = iq_practice_service.iniciar_sesion(session, skill.id, user.id)
 
         assert iq.id is not None
         assert iq.skill_id == skill.id
+        assert iq.user_id == user.id
         assert iq.level == 1
         assert iq.best_level == 1
         assert iq.is_active is True
@@ -107,7 +123,7 @@ class TestIniciarSesion:
     def test_iniciar_sesion_invalid_skill(self, session):
         """Raises ValueError for bad skill_id."""
         with pytest.raises(ValueError, match="Skill not found"):
-            iq_practice_service.iniciar_sesion(session, 99999)
+            iq_practice_service.iniciar_sesion(session, 99999, 1)
 
 
 # =============================================================================
@@ -120,8 +136,9 @@ class TestCrearRound:
 
     def test_crear_round_generates_puzzle(self, session, skill_factory):
         """Verify round created with AI-generated puzzle."""
+        user = _get_or_create_user(session)
         skill = skill_factory(skill_type="iq_practice")
-        iq = iq_practice_service.iniciar_sesion(session, skill.id)
+        iq = iq_practice_service.iniciar_sesion(session, skill.id, user.id)
 
         round_obj, puzzle = iq_practice_service.crear_round(session, iq.id)
 
@@ -144,8 +161,9 @@ class TestCrearRound:
 
     def test_crear_round_closed_session(self, session, skill_factory):
         """Raises ValueError if session is already closed."""
+        user = _get_or_create_user(session)
         skill = skill_factory(skill_type="iq_practice")
-        iq = iq_practice_service.iniciar_sesion(session, skill.id)
+        iq = iq_practice_service.iniciar_sesion(session, skill.id, user.id)
         iq.is_active = False
         session.add(iq)
         session.commit()

@@ -17,7 +17,7 @@ const NAV_ITEMS = [
 
 export default function AppShell() {
   const navigate = useNavigate()
-  const { toggleCoach, profile } = useStore()
+  const { toggleCoach, profile, paesActiveQuestion, paesExamActive } = useStore()
 
   const location = useLocation()
   const [moreOpen, setMoreOpen] = useState(false)
@@ -62,9 +62,10 @@ export default function AppShell() {
         return
       }
       if (e.metaKey || e.ctrlKey || e.altKey) return
+      if (paesActiveQuestion || paesExamActive) return
 
       // Atajo: usa navItems según si el perfil es admin
-      const items = navItems
+      const items = isDrack && hasAdmin ? NAV_ITEMS : NAV_ITEMS.filter((item) => item.to !== "/admin")
       // 3 = Otros (abre el panel con Gimnasio y Análisis)
       if (e.key === "3") {
         e.preventDefault()
@@ -80,7 +81,7 @@ export default function AppShell() {
     }
     window.addEventListener("keydown", handleKeyDown)
     return () => window.removeEventListener("keydown", handleKeyDown)
-  }, [navigate, toggleCoach, isDrack])
+  }, [navigate, toggleCoach, isDrack, hasAdmin, paesActiveQuestion, paesExamActive])
 
   const isDashboard = pathname === "/"
 
@@ -99,7 +100,7 @@ export default function AppShell() {
           <span>P</span>
         </NavLink>
 
-        <nav className="flex flex-col items-center gap-1.5 w-full px-2">
+        <nav aria-label="Navegación lateral" className="flex flex-col items-center gap-1.5 w-full px-2">
           {/* 1 y 2 */}
           {primaryItems.map((item) => {
             const Icon = item.icon
@@ -118,8 +119,8 @@ export default function AppShell() {
                 title={`${item.label} (Tecla ${item.shortcut})`}
                 aria-label={item.label}
               >
-                <Icon size={20} strokeWidth={1.5} />
-                <span className="text-[9px] font-mono text-neutral-500 group-hover:text-neutral-400">
+                <Icon size={20} strokeWidth={1.5} aria-hidden="true" />
+                <span className="text-[9px] font-mono text-neutral-400 group-hover:text-neutral-300">
                   {item.shortcut}
                 </span>
               </NavLink>
@@ -140,8 +141,8 @@ export default function AppShell() {
                   : "text-neutral-400 hover:bg-white/[0.06] hover:text-white"
               }`}
             >
-              <icons.menu size={20} strokeWidth={1.5} />
-              <span className="text-[9px] font-mono text-neutral-500 group-hover:text-neutral-400">3</span>
+              <icons.menu size={20} strokeWidth={1.5} aria-hidden="true" />
+              <span className="text-[9px] font-mono text-neutral-400 group-hover:text-neutral-300">3</span>
             </button>
             {moreOpen && (
               <div className="absolute left-full ml-2 top-0 z-50 w-48 border border-white/[0.08] bg-[#17171b] rounded-xl p-1.5 shadow-xl shadow-black/50">
@@ -159,7 +160,7 @@ export default function AppShell() {
                           }`
                         }
                       >
-                        <Icon size={20} strokeWidth={1.5} />
+                        <Icon size={20} strokeWidth={1.5} aria-hidden="true" />
                         <span className="text-sm font-medium">{item.label}</span>
                       </NavLink>
                     )
@@ -187,8 +188,8 @@ export default function AppShell() {
                 title={`${item.label} (Tecla ${item.shortcut})`}
                 aria-label={item.label}
               >
-                <Icon size={20} strokeWidth={1.5} />
-                <span className="text-[9px] font-mono text-neutral-500 group-hover:text-neutral-400">
+                <Icon size={20} strokeWidth={1.5} aria-hidden="true" />
+                <span className="text-[9px] font-mono text-neutral-400 group-hover:text-neutral-300">
                   {item.shortcut}
                 </span>
               </NavLink>
@@ -229,7 +230,7 @@ export default function AppShell() {
                       }`
                     }
                   >
-                    <Icon size={20} strokeWidth={1.5} />
+                    <Icon size={20} strokeWidth={1.5} aria-hidden="true" />
                     <span className="text-sm font-medium">{item.label}</span>
                   </NavLink>
                 )
@@ -239,7 +240,7 @@ export default function AppShell() {
                 onClick={toggleCoach}
                 className="flex items-center gap-3 rounded-xl px-3 py-3 min-h-[44px] text-left text-neutral-300 active:bg-white/[0.06] transition-colors"
               >
-                <icons.coach size={20} strokeWidth={1.5} />
+                <icons.coach size={20} strokeWidth={1.5} aria-hidden="true" />
                 <span className="text-sm font-medium">Coach</span>
               </button>
             </div>
@@ -256,13 +257,13 @@ export default function AppShell() {
                 aria-label={item.label}
                 className={({ isActive }) =>
                   `flex flex-1 min-w-0 flex-col items-center justify-center gap-1 py-2 min-h-[56px] transition-colors duration-200 ${
-                    isActive ? "text-[#2fc2c2]" : "text-neutral-500 active:text-neutral-300"
+                    isActive ? "text-[#2fc2c2]" : "text-neutral-400 active:text-neutral-300"
                   }`
                 }
               >
                 {({ isActive }) => (
                   <>
-                    <Icon size={20} strokeWidth={isActive ? 2 : 1.5} />
+                    <Icon size={20} strokeWidth={isActive ? 2 : 1.5} aria-hidden="true" />
                     <span className="text-[10px] leading-none truncate max-w-full px-1">
                       {item.short}
                     </span>
@@ -277,10 +278,10 @@ export default function AppShell() {
             aria-expanded={moreOpen}
             aria-label="Otros"
             className={`flex flex-col items-center justify-center gap-1 py-2 min-h-[56px] flex-1 transition-colors ${
-              isOtrosActive || moreOpen ? "text-[#2fc2c2]" : "text-neutral-500"
+              isOtrosActive || moreOpen ? "text-[#2fc2c2]" : "text-neutral-400"
             }`}
           >
-            <icons.menu size={20} strokeWidth={1.5} />
+            <icons.menu size={20} strokeWidth={1.5} aria-hidden="true" />
             <span className="text-[10px] leading-none">Otros</span>
           </button>
         </div>
@@ -294,7 +295,7 @@ export default function AppShell() {
         title="Abrir Coach (Ctrl + J)"
         aria-label="Abrir Coach"
       >
-        <icons.coach size={20} strokeWidth={1.5} />
+        <icons.coach size={20} strokeWidth={1.5} aria-hidden="true" />
         <span className="hidden lg:inline text-xs font-semibold">Coach</span>
       </button>
 

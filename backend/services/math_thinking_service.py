@@ -27,8 +27,8 @@ def load_skill_config():
         return yaml.safe_load(f)
 
 
-def iniciar_sesion(db: Session, skill_id: int) -> MathThinkingSession:
-    return iniciar_sesion_base(db, MathThinkingSession, skill_id)
+def iniciar_sesion(db: Session, skill_id: int, user_id: int) -> MathThinkingSession:
+    return iniciar_sesion_base(db, MathThinkingSession, skill_id, user_id)
 
 
 def crear_round(db: Session, session_id: int) -> tuple[MathThinkingRound, dict]:
@@ -49,6 +49,7 @@ def crear_round(db: Session, session_id: int) -> tuple[MathThinkingRound, dict]:
     )
 
     round_obj = MathThinkingRound(
+        user_id=mt_session.user_id,
         session_id=session_id,
         level=mt_session.level,
         problem_text=problem["question"],
@@ -88,6 +89,7 @@ def enviar_intento(db: Session, round_id: int, user_answer: float) -> dict:
     solution_steps_json = round_obj.solution_steps_json
 
     attempt = MathThinkingAttempt(
+        user_id=round_obj.user_id,
         round_id=round_id,
         user_answer=user_answer,
         correct=correct,
@@ -106,6 +108,7 @@ def enviar_intento(db: Session, round_id: int, user_answer: float) -> dict:
             round_id=round_id,
             attempt_id=attempt.id,
             is_correct=correct,
+            user_id=mt_session.user_id,
             user_answer=user_answer,
             correct_answer=round_obj.correct_answer,
             level=mt_session.level,
@@ -168,7 +171,12 @@ def get_hint(db: Session, round_id: int) -> dict:
     return {"hint": hint_text}
 
 
-def consolidar_sesion(db: Session, session_id: int, elapsed_seconds: Optional[int]) -> dict:
+def consolidar_sesion(
+    db: Session,
+    session_id: int,
+    elapsed_seconds: Optional[int],
+    user_id: Optional[int] = None,
+) -> dict:
     def build_session_data(gs):
         data = {
             "type": "math_thinking",
@@ -199,6 +207,7 @@ def consolidar_sesion(db: Session, session_id: int, elapsed_seconds: Optional[in
         build_session_data,
         build_practice_fields,
         min_rounds_message="Minimum 3 problems required before consolidation",
+        user_id=user_id,
     )
 
     return {

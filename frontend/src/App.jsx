@@ -121,13 +121,11 @@ const router = createBrowserRouter(
     {
       path: "/",
       element: (
-        <AuthGate>
-          <ProfileGuard>
-            <ToastProvider>
-              <AppShell />
-            </ToastProvider>
-          </ProfileGuard>
-        </AuthGate>
+        <ProfileGuard>
+          <ToastProvider>
+            <AppShell />
+          </ToastProvider>
+        </ProfileGuard>
       ),
       children: [
         { index: true, element: <Dashboard /> },

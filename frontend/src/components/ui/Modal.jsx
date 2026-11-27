@@ -1,6 +1,9 @@
 import { useEffect, useRef } from "react"
 import { createPortal } from "react-dom"
 
+const FOCUSABLE_SELECTOR =
+  'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+
 export function Modal({
   isOpen,
   onClose,
@@ -13,14 +16,13 @@ export function Modal({
   const dialogRef = useRef(null)
 
   useEffect(() => {
-    if (isOpen) {
-      document.body.style.overflow = "hidden"
-      dialogRef.current?.querySelector("button")?.focus()
-    } else {
-      document.body.style.overflow = ""
-    }
+    if (!isOpen) return
+    const previousFocus = document.activeElement
+    document.body.style.overflow = "hidden"
+    dialogRef.current?.querySelector(FOCUSABLE_SELECTOR)?.focus()
     return () => {
       document.body.style.overflow = ""
+      previousFocus?.focus?.()
     }
   }, [isOpen])
 
@@ -46,7 +48,25 @@ export function Modal({
         className="relative bg-neutral-900/95 border border-white/[0.08] rounded-2xl p-6 max-w-lg w-full shadow-2xl"
         onClick={(e) => e.stopPropagation()}
         onKeyDown={(e) => {
-          if (e.key === "Escape") onClose()
+          if (e.key === "Escape") {
+            onClose()
+            return
+          }
+          if (e.key === "Tab" && dialogRef.current) {
+            const focusable = Array.from(dialogRef.current.querySelectorAll(FOCUSABLE_SELECTOR))
+            if (focusable.length === 0) return
+            const first = focusable[0]
+            const last = focusable[focusable.length - 1]
+            if (e.shiftKey) {
+              if (document.activeElement === first || !dialogRef.current.contains(document.activeElement)) {
+                e.preventDefault()
+                last.focus()
+              }
+            } else if (document.activeElement === last || !dialogRef.current.contains(document.activeElement)) {
+              e.preventDefault()
+              first.focus()
+            }
+          }
         }}
         style={{ animation: "fadeInUp 0.3s cubic-bezier(0.4, 0, 0.2, 1)" }}
       >

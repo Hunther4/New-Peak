@@ -6,6 +6,7 @@ from pydantic import BaseModel, Field
 from sqlmodel import Session, select
 
 from core.database import get_session
+from core.identity import Principal, UserPrincipalDep
 from core.limiter import get_rate_limit_str, limiter
 from models.cognitive_models import CognitiveSession, CognitiveSkill, CognitiveTrial
 from services.cognitive_service import consolidar_sesion, finalizar_session, iniciar_sesion
@@ -65,16 +66,25 @@ def create_cognitive_skill(request: Request, data: CognitiveSkillCreate, db: Ses
 
 @router.post("/sessions/", response_model=CognitiveSession, status_code=201)
 @limiter.limit(get_rate_limit_str())
-def start_cognitive_session(request: Request, data: CognitiveSessionCreate, db: Session = Depends(get_session)):
+def start_cognitive_session(
+    request: Request,
+    data: CognitiveSessionCreate,
+    db: Session = Depends(get_session),
+    principal: Principal = UserPrincipalDep,
+):
     """Inicia una nueva sesión de entrenamiento cognitivo."""
     try:
-        return iniciar_sesion(db, data.cognitive_skill_id)
+        return iniciar_sesion(db, data.cognitive_skill_id, user_id=principal.user_id)
     except ValueError as e:
         raise HTTPException(status_code=404 if "not found" in str(e).lower() else 400, detail=str(e))
 
 
 @router.post("/trials/", status_code=201)
-def upload_cognitive_trials(data: CognitiveTrialBulkCreate, db: Session = Depends(get_session)):
+def upload_cognitive_trials(
+    data: CognitiveTrialBulkCreate,
+    db: Session = Depends(get_session),
+    principal: Principal = UserPrincipalDep,
+):
     """Registra un lote (bulk) de trials asociados a una sesión cognitiva."""
     session = db.get(CognitiveSession, data.session_id)
     if not session:
@@ -86,6 +96,7 @@ def upload_cognitive_trials(data: CognitiveTrialBulkCreate, db: Session = Depend
     db_trials = []
     for t in data.trials:
         db_trial = CognitiveTrial(
+            user_id=principal.user_id,
             session_id=data.session_id,
             estimulo=t.estimulo,
             respuesta_esperada=t.respuesta_esperada,
@@ -102,12 +113,15 @@ def upload_cognitive_trials(data: CognitiveTrialBulkCreate, db: Session = Depend
 
 @router.post("/sessions/{session_id}/consolidate", status_code=201)
 def consolidate_cognitive_session(
-    session_id: int, payload: Optional[ConsolidatePayload] = Body(default=None), db: Session = Depends(get_session)
+    session_id: int,
+    payload: Optional[ConsolidatePayload] = Body(default=None),
+    db: Session = Depends(get_session),
+    principal: Principal = UserPrincipalDep,
 ):
     """Consolida una CognitiveSession creando un PracticeSession para la timeline."""
     elapsed_seconds = payload.elapsed_seconds if payload else None
     try:
-        return consolidar_sesion(db, session_id, elapsed_seconds)
+        return consolidar_sesion(db, session_id, elapsed_seconds, user_id=principal.user_id)
     except ValueError as e:
         raise HTTPException(status_code=404 if "not found" in str(e).lower() else 400, detail=str(e))
 

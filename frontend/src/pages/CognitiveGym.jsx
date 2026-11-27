@@ -145,7 +145,7 @@ export default function CognitiveGym() {
           {gymGames.map((game) => (
             <div
               key={game.id}
-              className={`group relative p-6 lg:p-8 rounded-3xl bg-white/[0.02] border border-white/[0.06] ${game.borderGlow} transition-all duration-300 flex flex-col justify-between hover:shadow-2xl hover:bg-white/[0.04]`}
+              className={`group relative p-6 lg:p-8 rounded-3xl bg-white/[0.02] border border-white/[0.06] ${game.borderGlow} transition-colors duration-300 flex flex-col justify-between hover:shadow-2xl hover:bg-white/[0.04]`}
             >
               <div className="space-y-4">
                 {/* Top badges */}
@@ -187,7 +187,7 @@ export default function CognitiveGym() {
                 <div className="grid grid-cols-2 gap-3 py-3 border-y border-white/[0.04]">
                   {game.stats.map((st) => (
                     <div key={st.label} className="space-y-0.5">
-                      <span className="text-[10px] text-neutral-500 uppercase font-semibold">
+                      <span className="text-[10px] text-neutral-400 uppercase font-semibold">
                         {st.label}
                       </span>
                       <p className="text-xs font-semibold text-neutral-200">
@@ -201,7 +201,7 @@ export default function CognitiveGym() {
               {/* Launch Button */}
               <button
                 onClick={() => handleLaunch(game)}
-                className={`mt-6 w-full py-3.5 rounded-2xl bg-gradient-to-r ${game.accent} text-white font-extrabold text-sm tracking-wide shadow-xl hover:scale-[1.02] active:scale-[0.98] transition-all flex items-center justify-center gap-2 cursor-pointer`}
+                className={`mt-6 w-full py-3.5 rounded-2xl bg-gradient-to-r ${game.accent} text-white font-extrabold text-sm tracking-wide shadow-xl hover:scale-[1.02] active:scale-[0.98] transition-[transform,opacity] flex items-center justify-center gap-2 cursor-pointer`}
               >
                 <span>Entrenar habilidad</span>
                 <icons.next size={16} />

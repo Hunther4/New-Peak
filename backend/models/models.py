@@ -135,7 +135,7 @@ class UserProfile(SQLModel, table=True):
     """Simple user identity — no auth, just name + age for the welcome screen."""
 
     id: Optional[int] = Field(default=None, primary_key=True)
-    user_id: int = Field(foreign_key="users.id", index=True)
+    user_id: int = Field(foreign_key="users.id", index=True, unique=True)
     name: str = Field(max_length=100)
     age: int = Field(ge=1, le=99)
     avatar_url: Optional[str] = None
@@ -332,7 +332,7 @@ class ErrorPattern(SQLModel, table=True):
     last_seen: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
-    __table_args__ = (UniqueConstraint("skill_id", "error_type", name="uq_errorpattern_skill_type"),)
+    __table_args__ = (UniqueConstraint("user_id", "skill_id", "error_type", name="uq_errorpattern_user_skill_type"),)
 
 
 class SessionError(SQLModel, table=True):
@@ -371,3 +371,17 @@ class SkillLevelHistory(SQLModel, table=True):
     trigger: str  # "session_consolidation" | "assessment"
     session_id: Optional[int] = Field(default=None, foreign_key="session.id", ondelete="SET NULL")
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc), index=True)
+
+
+class UserSkillState(SQLModel, table=True):
+    """Per-user mutable staircase state for a shared Skill catalog entry."""
+
+    __tablename__ = "user_skill_states"
+    __table_args__ = (UniqueConstraint("user_id", "skill_id", name="uq_user_skill_state"),)
+
+    id: Optional[int] = Field(default=None, primary_key=True)
+    user_id: int = Field(foreign_key="users.id", ondelete="CASCADE", index=True)
+    skill_id: int = Field(foreign_key="skill.id", ondelete="CASCADE", index=True)
+    current_level: float = Field(default=1.0)
+    practice_level: Optional[str] = Field(default=None)
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))

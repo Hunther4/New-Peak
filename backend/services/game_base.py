@@ -14,13 +14,14 @@ from models.models import Session as PracticeSession
 from models.models import Skill
 
 
-def iniciar_sesion_base(db: Session, SessionModel, skill_id: int):
+def iniciar_sesion_base(db: Session, SessionModel, skill_id: int, user_id: int):
     """Common session start: check skill exists, create game session, persist.
 
     Args:
         db: Database session
         SessionModel: The game-specific session model (MemoryNumberSession, etc.)
         skill_id: ID of the skill to practice
+        user_id: ID of the user starting the session
 
     Returns:
         The newly created game session instance
@@ -28,7 +29,7 @@ def iniciar_sesion_base(db: Session, SessionModel, skill_id: int):
     skill = db.get(Skill, skill_id)
     if not skill:
         raise ValueError("Skill not found")
-    session = SessionModel(skill_id=skill_id)
+    session = SessionModel(skill_id=skill_id, user_id=user_id)
     db.add(session)
     db.commit()
     db.refresh(session)
@@ -45,6 +46,7 @@ def consolidar_sesion_base(
     build_practice_fields: Callable[[Any], dict],
     min_rounds: int = 3,
     min_rounds_message: Optional[str] = None,
+    user_id: Optional[int] = None,
 ):
     """Common session consolidation: validate, close, create PracticeSession, link, apply staircase.
 
@@ -84,6 +86,7 @@ def consolidar_sesion_base(
 
     practice_fields = build_practice_fields(game_session)
     practice_fields["session_data"] = json.dumps(session_data)
+    practice_fields.setdefault("user_id", user_id if user_id is not None else game_session.user_id)
 
     practice_session = PracticeSession(**practice_fields)
     db.add(practice_session)

@@ -1,6 +1,13 @@
-from .cognitive_models import CognitiveSession, CognitiveSkill, CognitiveTrial, MemorySessionMeta, MemoryStrategyLog
+from .cognitive_models import (
+    CognitiveSession,
+    CognitiveSkill,
+    CognitiveTrial,
+    MemorySessionMeta,
+    MemoryStrategyLog,
+    UserCognitiveSkillState,
+)
 from .identity_models import AuthChallenge, AuthSession, User, UserDevice
-from .models import Assessment, Challenge, MentalRep, Session, Skill, SkillLevelHistory
+from .models import Assessment, Challenge, MentalRep, Session, Skill, SkillLevelHistory, UserSkillState
 from .paes_models import (
     PaesAssessmentState,
     PaesCompetency,
@@ -24,6 +31,7 @@ __all__ = [
     "CognitiveTrial",
     "MemorySessionMeta",
     "MemoryStrategyLog",
+    "UserCognitiveSkillState",
     "AuthChallenge",
     "AuthSession",
     "User",
@@ -34,6 +42,7 @@ __all__ = [
     "Session",
     "Skill",
     "SkillLevelHistory",
+    "UserSkillState",
     "PaesCurriculumVersion",
     "PaesSubject",
     "PaesCompetency",

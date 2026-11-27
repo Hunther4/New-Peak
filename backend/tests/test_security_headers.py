@@ -34,7 +34,7 @@ class TestSecurityHeaders:
         """GIVEN a 404 response
         WHEN returned
         THEN security headers are still present."""
-        response = client.get("/nonexistent-route")
+        response = client.get("/api/nonexistent-route")
         assert response.status_code == 404
         assert response.headers.get("X-Content-Type-Options") == "nosniff"
         assert response.headers.get("X-Frame-Options") == "DENY"

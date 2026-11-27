@@ -141,7 +141,7 @@ export function PaesQuestionCard({
             } else if (isSelected && !lastResult.is_correct) {
               optionStyle = "bg-rose-500/20 border-rose-500 text-rose-200"
             } else {
-              optionStyle = "bg-neutral-900/40 border-white/[0.04] text-neutral-500 opacity-60"
+              optionStyle = "bg-neutral-900/40 border-white/[0.04] text-neutral-400 opacity-60"
             }
           } else if (isSelected) {
             optionStyle = "bg-emerald-500/15 border-emerald-500 text-white ring-1 ring-emerald-500/50"
@@ -155,7 +155,7 @@ export function PaesQuestionCard({
               aria-checked={isSelected}
               disabled={isSubmitted}
               onClick={() => handleOptionSelect(key)}
-              className={`w-full text-left p-4 rounded-xl border transition-all flex items-start gap-3.5 min-h-[52px] active:scale-[0.99] touch-manipulation cursor-pointer ${optionStyle}`}
+              className={`w-full text-left p-4 rounded-xl border transition-colors flex items-start gap-3.5 min-h-[52px] active:scale-[0.99] touch-manipulation cursor-pointer ${optionStyle}`}
             >
               <div
                 className={`w-7 h-7 rounded-lg flex items-center justify-center font-bold text-xs shrink-0 ${
@@ -184,7 +184,7 @@ export function PaesQuestionCard({
             <div className="text-xs font-bold text-neutral-300 uppercase tracking-wider">
               Seguridad Metacognitiva
             </div>
-            <div className="text-[11px] text-neutral-500">
+            <div className="text-[11px] text-neutral-400">
               Alimenta el cálculo de dominio FSRS y detección de descuidos.
             </div>
           </div>
@@ -201,7 +201,7 @@ export function PaesQuestionCard({
                 type="button"
                 title={label}
                 onClick={() => onChangeConfidence(lvl)}
-                className={`flex-1 sm:flex-none px-3 py-2 min-h-[44px] flex flex-col items-center justify-center rounded-xl text-xs font-bold transition-all touch-manipulation active:scale-95 cursor-pointer ${
+                className={`flex-1 sm:flex-none px-3 py-2 min-h-[44px] flex flex-col items-center justify-center rounded-xl text-xs font-bold transition-colors touch-manipulation active:scale-95 cursor-pointer ${
                   confidence === lvl
                     ? "bg-emerald-500 text-black shadow-sm"
                     : "bg-neutral-800 text-neutral-400 hover:text-white"

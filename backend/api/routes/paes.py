@@ -1129,6 +1129,7 @@ def socratic_tutor_step(
 
     step = PaesSocraticStep(
         id=f"soc-{uuid.uuid4().hex[:12]}",
+        user_id=user_id,
         session_id=study_session.id,
         question_id=req.question_id,
         tutor_level=req.requested_level,

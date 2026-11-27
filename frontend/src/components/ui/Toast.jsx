@@ -1,4 +1,5 @@
 import { useState, useCallback, createContext, useContext } from "react"
+import icons from "./icons"
 
 const ToastContext = createContext(null)
 
@@ -29,6 +30,7 @@ export function ToastProvider({ children }) {
   )
 }
 
+// eslint-disable-next-line react-refresh/only-export-components
 export function useToast() {
   return useContext(ToastContext)
 }
@@ -36,7 +38,12 @@ export function useToast() {
 function ToastContainer({ toasts }) {
   if (toasts.length === 0) return null
 
-  const icons = { success: "", error: "", warning: "", info: "ℹ" }
+  const toastIcons = {
+    success: <icons.success className="w-4 h-4" aria-hidden="true" />,
+    error: <icons.failure className="w-4 h-4" aria-hidden="true" />,
+    warning: <icons.error className="w-4 h-4" aria-hidden="true" />,
+    info: <icons.info className="w-4 h-4" aria-hidden="true" />,
+  }
   const colors = {
     success: "border-green-500/30 bg-green-500/10",
     error: "border-red-500/30 bg-red-500/10",
@@ -51,7 +58,7 @@ function ToastContainer({ toasts }) {
   }
 
   return (
-    <div className="fixed top-6 right-6 z-[100] flex flex-col gap-3 max-w-sm">
+    <div className="fixed top-16 right-6 z-[100] flex flex-col gap-3 max-w-sm">
       {toasts.map((t) => (
         <div
           key={t.id}
@@ -61,7 +68,7 @@ function ToastContainer({ toasts }) {
           <span
             className={`w-6 h-6 rounded-lg flex items-center justify-center text-xs font-bold shrink-0 ${iconColors[t.type]}`}
           >
-            {icons[t.type]}
+            {toastIcons[t.type]}
           </span>
           <p className="text-sm text-neutral-200 leading-relaxed">{t.message}</p>
         </div>

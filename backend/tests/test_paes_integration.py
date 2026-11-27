@@ -7,6 +7,7 @@ from models.models import Skill
 from models.paes_models import (
     PaesLearningState,
     PaesQuestion,
+    PaesStudySession,
     PaesSubtopic,
 )
 from services.paes.learning_engine import (
@@ -189,7 +190,15 @@ def test_paes_study_session_lifecycle(client, seeded_paes):
     assert err_data["distractor_cause"] == "CALCULO"
 
 
-def test_socratic_tutor_step(client, seeded_paes):
+def test_socratic_tutor_step(client, session, enrolled_user, seeded_paes):
+    session.add(
+        PaesStudySession(
+            id="sess-test-01",
+            user_id=enrolled_user.user_id,
+            subtopic_id="sub-test-01",
+        )
+    )
+    session.commit()
     res = client.post(
         "/api/paes/tutor/step",
         json={

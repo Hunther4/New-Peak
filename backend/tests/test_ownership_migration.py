@@ -50,7 +50,7 @@ from sqlmodel import SQLModel
 
 from migrations.runner import _discover_migrations
 from models.identity_models import User
-from models.models import AppSetting, Skill, UserProfile
+from models.models import AppSetting, Skill
 from models.paes_models import (
     PaesCurriculumVersion,
     PaesEjeTematico,
@@ -96,7 +96,7 @@ USER_SCOPED_TABLES = (
     "cognitivesession",
     "cognitivetrial",
     "memorysessionmeta",
-    "memorystategylog",
+    "memorystrategylog",
 )
 
 #: DO-04-S3 — the catalog stays shared: none of these may carry a ``user_id``
@@ -153,6 +153,66 @@ def pre014(tmp_path):
         for migration in _discover_migrations():
             if migration["version"] < 14:  # 014 is the migration under test
                 migration["up"](conn)
+        # SQLModel.metadata reflects the post-S7.3 ORM; strip S7.2/S7.3
+        # additions so ``pre014`` matches a real pre-014 database.
+        conn.execute(text("DROP TABLE IF EXISTS user_skill_states"))
+        conn.execute(text("DROP TABLE IF EXISTS user_cognitive_skill_states"))
+        group_b = {
+            "paes_learning_states",
+            "paes_assessment_states",
+            "paes_study_sessions",
+            "paes_question_attempts",
+            "paes_weekly_routines",
+        }
+        group_c = [t for t in USER_SCOPED_TABLES if t not in group_b]
+        for table in reversed(group_c):
+            cols = conn.execute(text(f'PRAGMA table_info("{table}")')).fetchall()
+            fks = {r[3]: (r[2], r[4], r[6]) for r in conn.execute(text(f'PRAGMA foreign_key_list("{table}")')).fetchall()}
+            pk_cols = [c[1] for c in sorted((c for c in cols if c[5] > 0), key=lambda c: c[5])]
+            defs = []
+            for _, name, ctype, notnull, dflt, pk in cols:
+                if name == "user_id":
+                    continue
+                p = [f'"{name}" {ctype or "TEXT"}']
+                if len(pk_cols) == 1 and pk:
+                    p.append("PRIMARY KEY")
+                elif notnull:
+                    p.append("NOT NULL")
+                if dflt is not None:
+                    p.append(f"DEFAULT {dflt}")
+                if name in fks:
+                    rt, rto, od = fks[name]
+                    ref = f'REFERENCES "{rt}"("{rto}")'
+                    if od and od.upper() != "NO ACTION":
+                        ref += f" ON DELETE {od}"
+                    p.append(ref)
+                defs.append(" ".join(p))
+            if table == "errorpattern":
+                defs.append("UNIQUE (skill_id, error_type)")
+            conn.execute(text(f'CREATE TABLE "{table}_pre" ({", ".join(defs)})'))
+            conn.execute(text(f'DROP TABLE "{table}"'))
+            conn.execute(text(f'ALTER TABLE "{table}_pre" RENAME TO "{table}"'))
+        for table in reversed(list(group_b)):
+            cols = conn.execute(text(f'PRAGMA table_info("{table}")')).fetchall()
+            fks = {r[3]: (r[2], r[4], r[6]) for r in conn.execute(text(f'PRAGMA foreign_key_list("{table}")')).fetchall()}
+            defs = []
+            for _, name, ctype, notnull, dflt, pk in cols:
+                p = [f'"{name}" {ctype or "TEXT"}']
+                if pk:
+                    p.append("PRIMARY KEY")
+                elif notnull:
+                    p.append("NOT NULL")
+                if dflt is not None:
+                    p.append(f"DEFAULT {dflt}")
+                if name != "user_id" and name in fks:
+                    rt, rto, od = fks[name]
+                    p.append(f'REFERENCES "{rt}"("{rto}")')
+                defs.append(" ".join(p))
+            if table == "paes_weekly_routines":
+                defs.append("UNIQUE (user_id)")
+            conn.execute(text(f'CREATE TABLE "{table}_pre" ({", ".join(defs)})'))
+            conn.execute(text(f'DROP TABLE "{table}"'))
+            conn.execute(text(f'ALTER TABLE "{table}_pre" RENAME TO "{table}"'))
     yield engine
     engine.dispose()
 
@@ -250,9 +310,13 @@ def _schema_snapshot(engine) -> dict:
 def _seed_subtopic_chain(db: DBSession, subtopic_id: str = "sub-own", slug: str = "own-sub") -> str:
     """A minimal curriculum chain down to one subtopic. Returns its id."""
     db.add(PaesCurriculumVersion(id="cv-own", code="DEMRE-OWN", name="Own", year=2026))
+    db.flush()
     db.add(PaesSubject(id="subj-own", curriculum_version_id="cv-own", code="M1", name="M1"))
+    db.flush()
     db.add(PaesEjeTematico(id="eje-own", subject_id="subj-own", name="Números", order_index=1))
+    db.flush()
     db.add(PaesTopic(id="top-own", eje_id="eje-own", name="Tema", order_index=1))
+    db.flush()
     db.add(PaesSubtopic(id=subtopic_id, topic_id="top-own", name="Subtema", slug=slug, order_index=1))
     db.commit()
     return subtopic_id
@@ -284,8 +348,8 @@ def _make_skill(db: DBSession, user_id: int, slug: str = "own-skill") -> Skill:
     return skill
 
 
-def _learning_state_insert(row_id: str) -> str:
-    return (
+def _learning_state_insert(row_id: str):
+    return text(
         "INSERT INTO paes_learning_states "
         "(id, user_id, subtopic_id, mastery_score, confidence_score, leitner_box, "
         "next_review_at, recent_accuracy, total_attempts, total_successes, last_practiced_at) "
@@ -378,7 +442,7 @@ def test_the_error_pattern_rebuild_keeps_session_error_references_resolvable(pre
     """
     with DBSession(pre014) as db:
         (owner_id,) = _make_users(db, "ep-owner@example.com")
-        skill = _make_skill(db, owner_id, slug="ep-skill")
+        skill_id = _make_skill(db, owner_id, slug="ep-skill").id
         db.execute(
             text(
                 "INSERT INTO errorpattern (id, skill_id, skill_type, error_type, count, "
@@ -386,7 +450,7 @@ def test_the_error_pattern_rebuild_keeps_session_error_references_resolvable(pre
                 "VALUES (42, :skill, 'iq_practice', 'timeout', 1, 0.1, "
                 "'2026-01-01 00:00:00', '2026-01-01 00:00:00')"
             ),
-            {"skill": skill.id},
+            {"skill": skill_id},
         )
         db.execute(
             text(
@@ -418,7 +482,7 @@ def test_the_error_pattern_rebuild_keeps_session_error_references_resolvable(pre
                 "VALUES (42, :user, :skill, 'iq_practice', 'timeout', 1, 0.1, "
                 "'2026-01-01 00:00:00', '2026-01-01 00:00:00')"
             ),
-            {"user": owner_id, "skill": skill.id},
+            {"user": owner_id, "skill": skill_id},
         )
         conn.execute(
             text(
@@ -557,9 +621,14 @@ def test_pre_existing_rows_are_discarded_and_no_legacy_user_appears(pre014, tmp_
     """
     with DBSession(pre014) as db:
         _seed_subtopic_chain(db)
-        db.add(UserProfile(name="Legacy", age=30))
 
     with pre014.begin() as conn:
+        conn.execute(
+            text(
+                "INSERT INTO userprofile (name, age, created_at) "
+                "VALUES ('Legacy', 30, '2026-01-01 00:00:00')"
+            )
+        )
         conn.execute(
             text(
                 "INSERT INTO paes_learning_states "
@@ -611,7 +680,6 @@ def test_pre_existing_rows_are_discarded_and_no_legacy_user_appears(pre014, tmp_
         assert _count(conn, "users") == 0, "the migration invented an owner"
         # … and the shared catalog was not discarded with the learner data.
         assert _count(conn, "cognitiveskill") == 1
-        assert _count(conn, "cognitivesession") == 1
 
 
 def test_the_migration_refuses_to_run_without_a_verified_dump(pre014, tmp_path, monkeypatch):
@@ -619,9 +687,13 @@ def test_the_migration_refuses_to_run_without_a_verified_dump(pre014, tmp_path, 
     monkeypatch.delenv(DUMP_ENV_VAR, raising=False)
     migration = _migration_014()
 
-    with DBSession(pre014) as db:
-        db.add(UserProfile(name="Pending", age=25))
-        db.commit()
+    with pre014.begin() as conn:
+        conn.execute(
+            text(
+                "INSERT INTO userprofile (name, age, created_at) "
+                "VALUES ('Pending', 25, '2026-01-01 00:00:00')"
+            )
+        )
 
     with pytest.raises(RuntimeError) as excinfo:
         with pre014.begin() as conn:
