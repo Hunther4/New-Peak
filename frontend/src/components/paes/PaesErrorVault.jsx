@@ -4,6 +4,7 @@ import { MathRenderer } from "./MathRenderer"
 import { PaesReadingStimulus } from "./PaesReadingStimulus"
 import { PaesTwinVariantModal } from "./PaesTwinVariantModal"
 import { playClickSound, playSuccessSound } from "../../utils/soundEffects"
+import { optionKey, optionText, sortOptionsByKey } from "../../utils/paesOptions"
 
 export function PaesErrorVault({ onStartRevenge, onTwinVariant }) {
   const {
@@ -168,7 +169,7 @@ export function PaesErrorVault({ onStartRevenge, onTwinVariant }) {
                       )}
                     </div>
                     <p className="text-sm font-medium text-neutral-200 line-clamp-1">
-                      {item.stem.replace(/[$]/g, "")}
+                      {item.image_url ? "Pregunta oficial — ver imagen" : item.stem.replace(/[$]/g, "")}
                     </p>
                   </div>
                 </div>
@@ -210,47 +211,83 @@ export function PaesErrorVault({ onStartRevenge, onTwinVariant }) {
                     </div>
                   )}
 
-                  {/* Options List */}
+                  {/* Options List — official image already shows the alternatives */}
                   <div className="space-y-2">
                     <span className="text-xs font-bold uppercase tracking-wider text-neutral-400 block mb-2">
                       Alternativas & Distractores Oficiales
                     </span>
-                    {item.options.map((opt) => {
-                      const key = opt.id || opt.key
-                      const wasSelected = item.last_selected_option === key
-                      const isCorrect = opt.is_correct
+                    {item.image_url ? (
+                      <div className="space-y-2">
+                        <div className="flex flex-wrap gap-2">
+                          {sortOptionsByKey(item.options).map((opt) => {
+                            const key = optionKey(opt)
+                            const wasSelected = item.last_selected_option === key
+                            const isCorrect = opt.is_correct
 
-                      let optClass = "bg-neutral-900/40 border-white/[0.04] text-neutral-400"
-                      if (isCorrect) {
-                        optClass = "bg-emerald-500/15 border-emerald-500 text-emerald-200 font-semibold"
-                      } else if (wasSelected) {
-                        optClass = "bg-rose-500/15 border-rose-500 text-rose-200"
-                      }
+                            let optClass = "bg-neutral-900/40 border-white/[0.04] text-neutral-400"
+                            if (isCorrect) {
+                              optClass = "bg-emerald-500/15 border-emerald-500 text-emerald-200 font-semibold"
+                            } else if (wasSelected) {
+                              optClass = "bg-rose-500/15 border-rose-500 text-rose-200"
+                            }
 
-                      return (
-                        <div
-                          key={key}
-                          className={`p-3.5 rounded-xl border flex items-start gap-3 text-sm ${optClass}`}
-                        >
-                          <div className="font-bold font-mono text-xs w-6 h-6 rounded-lg bg-black/30 flex items-center justify-center shrink-0">
-                            {key}
-                          </div>
-                          <div className="flex-1">
-                            <MathRenderer text={opt.content || opt.text} />
-                          </div>
-                          {isCorrect && (
-                            <span className="text-xs text-emerald-400 font-bold font-mono">
-                              Correcta
-                            </span>
-                          )}
-                          {wasSelected && !isCorrect && (
-                            <span className="text-xs text-rose-400 font-bold font-mono">
-                              Tu Selección Anterior
-                            </span>
-                          )}
+                            return (
+                              <div
+                                key={key}
+                                className={`w-11 h-11 rounded-xl border flex items-center justify-center font-bold font-mono text-sm ${optClass}`}
+                              >
+                                {key}
+                              </div>
+                            )
+                          })}
                         </div>
-                      )
-                    })}
+                        <p className="text-[11px] text-neutral-400">
+                          <span className="text-emerald-400 font-bold">Verde</span>: correcta
+                          {item.last_selected_option && (
+                            <> · <span className="text-rose-400 font-bold">Rojo</span>: tu respuesta anterior</>
+                          )}
+                        </p>
+                      </div>
+                    ) : (
+                      <div className="space-y-2">
+                        {sortOptionsByKey(item.options).map((opt) => {
+                          const key = optionKey(opt)
+                          const wasSelected = item.last_selected_option === key
+                          const isCorrect = opt.is_correct
+
+                          let optClass = "bg-neutral-900/40 border-white/[0.04] text-neutral-400"
+                          if (isCorrect) {
+                            optClass = "bg-emerald-500/15 border-emerald-500 text-emerald-200 font-semibold"
+                          } else if (wasSelected) {
+                            optClass = "bg-rose-500/15 border-rose-500 text-rose-200"
+                          }
+
+                          return (
+                            <div
+                              key={key}
+                              className={`p-3.5 rounded-xl border flex items-start gap-3 text-sm ${optClass}`}
+                            >
+                              <div className="font-bold font-mono text-xs w-6 h-6 rounded-lg bg-black/30 flex items-center justify-center shrink-0">
+                                {key}
+                              </div>
+                              <div className="flex-1">
+                                <MathRenderer text={optionText(opt)} />
+                              </div>
+                              {isCorrect && (
+                                <span className="text-xs text-emerald-400 font-bold font-mono">
+                                  Correcta
+                                </span>
+                              )}
+                              {wasSelected && !isCorrect && (
+                                <span className="text-xs text-rose-400 font-bold font-mono">
+                                  Tu Selección Anterior
+                                </span>
+                              )}
+                            </div>
+                          )
+                        })}
+                      </div>
+                    )}
                   </div>
 
                   {/* Step-by-Step & Distractor Analysis */}

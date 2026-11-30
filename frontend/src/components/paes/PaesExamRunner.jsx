@@ -8,6 +8,7 @@ import {
   isSoundMuted,
   toggleSoundMute,
 } from "../../utils/soundEffects"
+import { optionKey, optionText, sortOptionsByKey } from "../../utils/paesOptions"
 
 export function PaesExamRunner() {
   const {
@@ -589,38 +590,63 @@ export function PaesExamRunner() {
               </div>
             )}
 
-            {/* Options List */}
-            <div className="space-y-3 mb-8">
-              {paesActiveQuestion.options.map((opt) => {
-                const key = opt.id || opt.key
-                const isSelected = selectedOption === key
-
-                return (
-                  <button
-                    key={key}
-                    onClick={() => handleSelectOption(key)}
-                    className={`w-full text-left p-4 rounded-2xl border transition-all flex items-start gap-4 cursor-pointer ${
-                      isSelected
-                        ? "bg-sky-500/15 border-sky-500 text-white ring-1 ring-sky-500/50 shadow-md shadow-sky-500/10"
-                        : "bg-neutral-800/30 border-white/[0.06] hover:bg-neutral-800/60 text-neutral-300"
-                    }`}
-                  >
-                    <div
-                      className={`w-8 h-8 rounded-xl flex items-center justify-center font-bold text-xs shrink-0 transition-colors ${
+            {/* Options List — official image already shows the alternatives */}
+            {paesActiveQuestion.image_url ? (
+              <div className="flex flex-wrap gap-2.5 mb-8" role="radiogroup" aria-label="Opciones de respuesta">
+                {sortOptionsByKey(paesActiveQuestion.options).map((opt) => {
+                  const key = optionKey(opt)
+                  const isSelected = selectedOption === key
+                  return (
+                    <button
+                      key={key}
+                      type="button"
+                      role="radio"
+                      aria-checked={isSelected}
+                      aria-label={`Alternativa ${key}`}
+                      onClick={() => handleSelectOption(key)}
+                      className={`w-12 h-12 sm:w-14 sm:h-14 rounded-2xl border font-bold text-base flex items-center justify-center transition-all cursor-pointer touch-manipulation ${
                         isSelected
-                          ? "bg-sky-400 text-neutral-950 font-black shadow"
-                          : "bg-neutral-800 text-neutral-400 border border-white/[0.08]"
+                          ? "bg-sky-500/15 border-sky-500 text-white ring-1 ring-sky-500/50 shadow-md shadow-sky-500/10"
+                          : "bg-neutral-800/30 border-white/[0.06] hover:bg-neutral-800/60 text-neutral-300"
                       }`}
                     >
                       {key}
-                    </div>
-                    <div className="flex-1 pt-1 text-sm md:text-base">
-                      <MathRenderer text={opt.content || opt.text} />
-                    </div>
-                  </button>
-                )
-              })}
-            </div>
+                    </button>
+                  )
+                })}
+              </div>
+            ) : (
+              <div className="space-y-3 mb-8">
+                {sortOptionsByKey(paesActiveQuestion.options).map((opt) => {
+                  const key = optionKey(opt)
+                  const isSelected = selectedOption === key
+                  return (
+                    <button
+                      key={key}
+                      onClick={() => handleSelectOption(key)}
+                      className={`w-full text-left p-4 rounded-2xl border transition-all flex items-start gap-4 cursor-pointer ${
+                        isSelected
+                          ? "bg-sky-500/15 border-sky-500 text-white ring-1 ring-sky-500/50 shadow-md shadow-sky-500/10"
+                          : "bg-neutral-800/30 border-white/[0.06] hover:bg-neutral-800/60 text-neutral-300"
+                      }`}
+                    >
+                      <div
+                        className={`w-8 h-8 rounded-xl flex items-center justify-center font-bold text-xs shrink-0 transition-colors ${
+                          isSelected
+                            ? "bg-sky-400 text-neutral-950 font-black shadow"
+                            : "bg-neutral-800 text-neutral-400 border border-white/[0.08]"
+                        }`}
+                      >
+                        {key}
+                      </div>
+                      <div className="flex-1 pt-1 text-sm md:text-base">
+                        <MathRenderer text={optionText(opt)} />
+                      </div>
+                    </button>
+                  )
+                })}
+              </div>
+            )}
           </div>
 
           {/* Navigation Controls */}
