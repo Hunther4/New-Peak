@@ -9,6 +9,7 @@ import {
   playErrorSound,
   playStreakSound,
 } from "../../utils/soundEffects"
+import { optionKey, optionText, sortOptionsByKey } from "../../utils/paesOptions"
 
 const PROVENANCE_LABELS = {
   OFFICIAL_DEMRE: "DEMRE oficial",
@@ -128,54 +129,91 @@ export function PaesQuestionCard({
         </div>
       )}
 
-      {/* Options */}
-      <div className="space-y-3 mb-6" role="radiogroup" aria-label="Opciones de respuesta">
-        {question.options.map((opt) => {
-          const key = opt.key || opt.id
-          const isSelected = selectedOption === key
+      {/* Options — official image already shows the alternatives */}
+      {question.image_url ? (
+        <div className="flex flex-wrap gap-2.5 mb-6" role="radiogroup" aria-label="Opciones de respuesta">
+          {sortOptionsByKey(question.options).map((opt) => {
+            const key = optionKey(opt)
+            const isSelected = selectedOption === key
 
-          let optionStyle = "bg-neutral-800/40 border-white/[0.08] hover:bg-neutral-800/70 text-neutral-200"
-          if (isSubmitted) {
-            if (lastResult.correct_option === key) {
-              optionStyle = "bg-emerald-500/20 border-emerald-500 text-emerald-200"
-            } else if (isSelected && !lastResult.is_correct) {
-              optionStyle = "bg-rose-500/20 border-rose-500 text-rose-200"
-            } else {
-              optionStyle = "bg-neutral-900/40 border-white/[0.04] text-neutral-400 opacity-60"
+            let optionStyle = "bg-neutral-800/40 border-white/[0.08] hover:bg-neutral-800/70 text-neutral-200"
+            if (isSubmitted) {
+              if (lastResult.correct_option === key) {
+                optionStyle = "bg-emerald-500/20 border-emerald-500 text-emerald-200"
+              } else if (isSelected && !lastResult.is_correct) {
+                optionStyle = "bg-rose-500/20 border-rose-500 text-rose-200"
+              } else {
+                optionStyle = "bg-neutral-900/40 border-white/[0.04] text-neutral-400 opacity-60"
+              }
+            } else if (isSelected) {
+              optionStyle = "bg-emerald-500/15 border-emerald-500 text-white ring-1 ring-emerald-500/50"
             }
-          } else if (isSelected) {
-            optionStyle = "bg-emerald-500/15 border-emerald-500 text-white ring-1 ring-emerald-500/50"
-          }
 
-          return (
-            <button
-              key={key}
-              type="button"
-              role="radio"
-              aria-checked={isSelected}
-              disabled={isSubmitted}
-              onClick={() => handleOptionSelect(key)}
-              className={`w-full text-left p-4 rounded-xl border transition-colors flex items-start gap-3.5 min-h-[52px] active:scale-[0.99] touch-manipulation cursor-pointer ${optionStyle}`}
-            >
-              <div
-                className={`w-7 h-7 rounded-lg flex items-center justify-center font-bold text-xs shrink-0 ${
-                  isSelected
-                    ? "bg-emerald-500 text-black shadow-md shadow-emerald-500/25"
-                    : "bg-neutral-800 text-neutral-300 border border-white/[0.08]"
-                }`}
+            return (
+              <button
+                key={key}
+                type="button"
+                role="radio"
+                aria-checked={isSelected}
+                aria-label={`Alternativa ${key}`}
+                disabled={isSubmitted}
+                onClick={() => handleOptionSelect(key)}
+                className={`w-12 h-12 sm:w-14 sm:h-14 rounded-xl border font-bold text-base flex items-center justify-center transition-colors active:scale-[0.99] touch-manipulation cursor-pointer ${optionStyle}`}
               >
                 {key}
-              </div>
-              <div className="flex-1 pt-0.5 text-sm">
-                <MathRenderer text={opt.content || opt.text} />
-              </div>
-              <kbd className="hidden sm:inline-block px-1.5 py-0.5 text-[10px] font-mono rounded bg-white/[0.04] border border-white/[0.08] text-neutral-400">
-                {key}
-              </kbd>
-            </button>
-          )
-        })}
-      </div>
+              </button>
+            )
+          })}
+        </div>
+      ) : (
+        <div className="space-y-3 mb-6" role="radiogroup" aria-label="Opciones de respuesta">
+          {sortOptionsByKey(question.options).map((opt) => {
+            const key = optionKey(opt)
+            const isSelected = selectedOption === key
+
+            let optionStyle = "bg-neutral-800/40 border-white/[0.08] hover:bg-neutral-800/70 text-neutral-200"
+            if (isSubmitted) {
+              if (lastResult.correct_option === key) {
+                optionStyle = "bg-emerald-500/20 border-emerald-500 text-emerald-200"
+              } else if (isSelected && !lastResult.is_correct) {
+                optionStyle = "bg-rose-500/20 border-rose-500 text-rose-200"
+              } else {
+                optionStyle = "bg-neutral-900/40 border-white/[0.04] text-neutral-400 opacity-60"
+              }
+            } else if (isSelected) {
+              optionStyle = "bg-emerald-500/15 border-emerald-500 text-white ring-1 ring-emerald-500/50"
+            }
+
+            return (
+              <button
+                key={key}
+                type="button"
+                role="radio"
+                aria-checked={isSelected}
+                disabled={isSubmitted}
+                onClick={() => handleOptionSelect(key)}
+                className={`w-full text-left p-4 rounded-xl border transition-colors flex items-start gap-3.5 min-h-[52px] active:scale-[0.99] touch-manipulation cursor-pointer ${optionStyle}`}
+              >
+                <div
+                  className={`w-7 h-7 rounded-lg flex items-center justify-center font-bold text-xs shrink-0 ${
+                    isSelected
+                      ? "bg-emerald-500 text-black shadow-md shadow-emerald-500/25"
+                      : "bg-neutral-800 text-neutral-300 border border-white/[0.08]"
+                  }`}
+                >
+                  {key}
+                </div>
+                <div className="flex-1 pt-0.5 text-sm">
+                  <MathRenderer text={optionText(opt)} />
+                </div>
+                <kbd className="hidden sm:inline-block px-1.5 py-0.5 text-[10px] font-mono rounded bg-white/[0.04] border border-white/[0.08] text-neutral-400">
+                  {key}
+                </kbd>
+              </button>
+            )
+          })}
+        </div>
+      )}
 
       {/* Metacognitive Confidence Selector */}
       {!isSubmitted && (
