@@ -12,7 +12,9 @@
 
 </div>
 
-**New Peak** (`v1.2.0`) es una plataforma self-hosted de preparación para la **PAES** (Chile) y práctica deliberada. Combina estimación psicométrica **3PL IRT**, repetición espaciada **FSRS**, cuaderno de errores, gimnasio cognitivo y un coach socrático con RAG.
+**New Peak** (`v1.2.0`) es una plataforma de estudio self-hosted diseñada para preparar la **PAES** (Prueba de Acceso a la Educación Superior de Chile) y entrenar habilidades cognitivas mediante práctica deliberada.
+
+En lugar de resolver guías al azar, New Peak mide en qué nivel real estás, detecta exactamente qué te cuesta y te programa qué repasar y cuándo, todo corriendo en tu propio equipo con tus datos en local.
 
 ---
 
@@ -24,15 +26,22 @@
 
 ---
 
-## Qué incluye
+## Cómo funciona (módulos principales)
 
-- **Psicometría 3PL IRT:** Estimación de habilidad latente ($\theta$) mediante Bayes EAP y Newton-Raphson MLE calibrada con escalas DEMRE.
-- **Repetición Espaciada FSRS:** Planificación adaptativa por subtema (`Matemática M1/M2`, `Lectura`, `Ciencias`).
-- **Cuaderno Negro de Errores:** Catálogo de preguntas falladas con clasificación por tipo de error y modo de repaso focalizado.
-- **Rutina Semanal PAES:** Barra de planificación con presets configurables y seguimiento diario.
-- **Gimnasio Cognitivo:** Cálculo mental, Dual N-Back y ejercicios de resistencia cognitiva con atajos de teclado.
-- **Coach Socrático (RAG):** Asistente apoyado en ChromaDB y proveedores LLM configurables (Groq, OpenRouter, GeneralCompute o LM Studio local).
-- **Seguridad y Multi-Usuario:** Autenticación por llave de dispositivo (`WebCrypto ECDSA P-256`), pantalla de login y auth gate, migración de propiedad por usuario, CSP con nonce por request y rate limiting con SlowAPI.
+- **Ensayos y Práctica PAES (`M1`, `M2`, `Lectura`, `Ciencias`):** Banco de más de 1.100 preguntas con renderizado matemático (`KaTeX`), atajos de teclado y cálculo de puntaje basado en curvas oficiales DEMRE.
+- **Estimación de Nivel Real (3PL IRT):** En vez de contar solo cuántas buenas sacaste, estima tu habilidad real ($\theta$) considerando qué tan difícil es cada pregunta, cuánto discrimina y la probabilidad de adivinar.
+- **Repaso Inteligente (FSRS):** Algoritmo de repetición espaciada que calcula cuándo estás a punto de olvidar un subtema y te lo vuelve a mostrar en el momento óptimo.
+- **Cuaderno Negro de Errores:** Guarda automáticamente las preguntas que fallas, las agrupa por tipo de equivocación y permite sesiones de repaso enfocadas solo en tus puntos débiles.
+- **Rutina Semanal:** Barra de planificación con presets configurables para organizar qué estudiar cada día sin perder tiempo decidiendo.
+- **Gimnasio Cognitivo:** Entrenamiento corto de cálculo mental, memoria de trabajo (*Dual N-Back*) y resistencia cognitiva.
+- **Coach Socrático (IA opcional):** Tutor que te guía con pistas en vez de darte la respuesta directa, apoyado en temarios DEMRE (ChromaDB RAG) y compatible con Groq, OpenRouter, GeneralCompute o **LM Studio local**.
+- **Privacidad y Multi-Usuario:** Base de datos SQLite local, login con llaves de dispositivo (`WebCrypto ECDSA P-256`), aislamiento de datos por usuario, CSP con nonce por request y protección contra abuso con SlowAPI.
+
+---
+
+## Hoja de Ruta
+
+- **App nativa para Android (próximamente):** Llevar New Peak a una aplicación Android descargable e instalable directamente en el teléfono, para estudiar y sincronizar sin necesidad de configurar ni levantar el servidor local en PC.
 
 ---
 
